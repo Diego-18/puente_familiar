@@ -14,4 +14,4 @@
 
 - `npm run typecheck`, `npm run build` y 51 pruebas en verde.
 - Navegador: acceso, inicio, fondo, panel de aportar (cierre con Escape), integrantes y avisos a 390 px en claro; fondo en escritorio oscuro. Sin desplazamiento horizontal en la pantalla del fondo.
-- No recorridos tras el rediseño: panel de pedir dinero, registro y documento.
+- Revisados después a 360 px: pedir dinero, registro y documento. La cifra de referencia ocupa una línea a 360 y 320 px.

@@ -464,18 +464,27 @@ summary {
 
 .reference {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 99rem;
-  padding: 0.35rem 0.35rem 0.35rem 1.1rem;
+  border-radius: 1.6rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.9rem;
   background: #ffffff1a;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
+/* La cifra no se parte; si no cabe junto al selector, el selector baja. */
+.reference p {
+  font-size: clamp(0.875rem, 4.2vw, 1rem);
+  white-space: nowrap;
+}
+
 .reference select {
   width: auto;
+  margin-left: auto;
+  padding-inline: 0.6rem;
   min-height: 2.5rem;
   border-radius: 99rem;
   background: var(--mint);
