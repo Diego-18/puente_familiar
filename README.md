@@ -59,7 +59,7 @@ una app llega a importarlo, se enlaza añadiendo
 `"@puente-familiar/shared": "file:../../packages/shared"` a su `package.json` y
 instalando esa app.
 
-Requisito: Node >= 20.
+Requisito: Node 22.22.3 o superior (22.x), 24.15 o superior (24.x), o 26 en adelante.
 
 ## Arranque
 
