@@ -20,7 +20,7 @@ import {
 import { CurrentSession } from '../../common/auth/decorators';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import type { AuthenticatedSession } from '../auth/auth.service';
-import { ApiProblems } from './api-problems';
+import { ApiProblems } from '../../common/swagger/api-problems';
 import { MemberListResponseDto, MemberResponseDto, UpdateMemberDto } from './dto';
 import { FundsService } from './funds.service';
 

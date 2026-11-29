@@ -8,6 +8,7 @@ const DESCRIPTIONS = {
   404: 'Recurso inexistente o fuera del alcance de la persona',
   409: 'Conflicto de negocio',
   422: 'Error de validación',
+  503: 'Servicio no disponible temporalmente',
 } as const;
 
 /** Declara en Swagger los errores que el contrato asigna a la operación. */

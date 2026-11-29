@@ -11,7 +11,7 @@ import type { Response } from 'express';
 import { CurrentSession } from '../../common/auth/decorators';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import type { AuthenticatedSession } from '../auth/auth.service';
-import { ApiProblems } from './api-problems';
+import { ApiProblems } from '../../common/swagger/api-problems';
 import { CreateFundDto, FundListResponseDto, FundResponseDto } from './dto';
 import { FundsService } from './funds.service';
 

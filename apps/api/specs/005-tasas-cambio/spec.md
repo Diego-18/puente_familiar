@@ -1,6 +1,6 @@
 # Especificación: Tasas de cambio de referencia
 
-**ID de feature**: `005-tasas-cambio` · **Estado**: `tasked` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `exchange-rates` (nuevo), `common`
+**ID de feature**: `005-tasas-cambio` · **Estado**: `implemented` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `exchange-rates` (nuevo), `common`
 
 ## Contexto
 
