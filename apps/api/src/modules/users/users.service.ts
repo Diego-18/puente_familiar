@@ -10,9 +10,7 @@ import {
 
 @Injectable()
 export class UsersService {
-  constructor(
-    @Inject(USER_REPOSITORY) private readonly repository: UserRepository,
-  ) {}
+  constructor(@Inject(USER_REPOSITORY) private readonly repository: UserRepository) {}
 
   async create(dto: CreateUserDto): Promise<User> {
     const email = this.normalizeEmail(dto.email);
@@ -41,6 +39,15 @@ export class UsersService {
       throw new NotFoundException('No existe un usuario con el id indicado');
     }
     return user;
+  }
+
+  /** Búsquedas que no fallan si no hay resultado; las usa la autenticación. */
+  findById(id: string): Promise<User | null> {
+    return this.repository.findById(id);
+  }
+
+  findByEmail(email: string): Promise<User | null> {
+    return this.repository.findByEmail(this.normalizeEmail(email));
   }
 
   async replace(id: string, dto: ReplaceUserDto): Promise<User> {

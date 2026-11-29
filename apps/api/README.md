@@ -128,9 +128,26 @@ Ejemplos de uso en [`specs/001-users-crud/quickstart.md`](specs/001-users-crud/q
 | `THROTTLE_LIMIT` | `100` | Peticiones por ventana |
 | `BODY_LIMIT` | `1mb` | Tamaño máximo del cuerpo |
 | `LOG_LEVEL` | `info` | Nivel de log |
+| `SESSION_TTL_SECONDS` | `28800` | Duración de la sesión en segundos |
+| `ADMIN_EMAIL` | — | Correo del administrador inicial (junto con la clave) |
+| `ADMIN_PASSWORD` | — | Clave del administrador inicial, 8 a 128 caracteres |
 
 Las variables se validan al arrancar con Zod; si alguna es inválida, el proceso
 falla inmediatamente. Nunca se versiona `.env`, solo `.env.example`.
+
+## Autenticación
+
+| Método | Ruta | Acceso | Éxito |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/registrations` | Público | 201, cuenta `member` |
+| `POST` | `/api/v1/sessions` | Público | 201 con `accessToken` |
+| `GET` | `/api/v1/sessions/current` | Con sesión | 200 |
+| `DELETE` | `/api/v1/sessions/current` | Con sesión | 204 |
+
+Las rutas protegidas esperan `Authorization: Bearer <accessToken>`. Todo
+`/api/v1/users` exige rol `admin`. Para tener un administrador, define
+`ADMIN_EMAIL` y `ADMIN_PASSWORD` en tu `.env` antes de arrancar. Cuentas y
+sesiones viven en memoria: se pierden al reiniciar.
 
 ## Pruebas
 

@@ -15,6 +15,7 @@ import {
   Res,
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -24,6 +25,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { Roles } from '../../common/auth/decorators';
 import {
   CreateUserDto,
   QueryUsersDto,
@@ -35,6 +37,8 @@ import {
 import { UsersService } from './users.service';
 
 @ApiTags('Users')
+@ApiBearerAuth()
+@Roles('admin')
 @Controller('users')
 export class UsersController {
   constructor(

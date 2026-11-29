@@ -48,8 +48,8 @@ cross-cutting concerns viven en `common/` (`config`, `filters`, `interceptors`,
 
 ### 3.2 Autenticación y autorización
 
-**No implementada.** El campo `role` (`admin`/`member`) es hoy solo un dato del
-recurso `User`, no un mecanismo de autorización. Las reglas de permisos por rol
+Sesiones con token Bearer y roles `admin`/`member`, con denegación por defecto
+([`auth.md`](../apps/api/specs/modules/auth.md)). Las reglas de permisos por rol
 de `family_members` y la separación entre aprobar y desembolsar se documentan en
 `architecture-review.md` y se implementarán con su propia spec.
 
@@ -95,12 +95,12 @@ IDs de spec `NNN-slug` y tareas `T0xx`.
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `POST` | `/api/v1/users` | Pública | Crea usuario, `201` + `Location` |
-| `GET` | `/api/v1/users` | Pública | Lista paginada y filtrable |
-| `GET` | `/api/v1/users/:id` | Pública | Detalle por UUID v4 |
-| `PUT` | `/api/v1/users/:id` | Pública | Reemplazo completo |
-| `PATCH` | `/api/v1/users/:id` | Pública | Actualización parcial; rechaza cuerpo vacío |
-| `DELETE` | `/api/v1/users/:id` | Pública | `204` sin cuerpo |
+| `POST` | `/api/v1/users` | `admin` | Crea usuario, `201` + `Location` |
+| `GET` | `/api/v1/users` | `admin` | Lista paginada y filtrable |
+| `GET` | `/api/v1/users/:id` | `admin` | Detalle por UUID v4 |
+| `PUT` | `/api/v1/users/:id` | `admin` | Reemplazo completo |
+| `PATCH` | `/api/v1/users/:id` | `admin` | Actualización parcial; rechaza cuerpo vacío |
+| `DELETE` | `/api/v1/users/:id` | `admin` | `204` sin cuerpo |
 
 Detalle as-built: [`apps/api/specs/modules/users.md`](../apps/api/specs/modules/users.md).
 
@@ -110,14 +110,13 @@ Detalle as-built: [`apps/api/specs/modules/users.md`](../apps/api/specs/modules/
 
 ### 4.3 Módulos previstos (no implementados)
 
-`Auth`, `Families`, `Funds`, `Withdrawals`, `Rates`, `Notifications`. `Approvals`
+`Families`, `Funds`, `Withdrawals`, `Rates`, `Notifications`. `Approvals`
 es un estado de `Withdrawals`, no un módulo. Ver
 `architecture-review.md` §2.
 
 ## 5. Modelo de permisos vs. autorización real
 
-Hoy no hay brecha que documentar porque no hay autorización: `role` es un dato
-sin enforcement en backend. Cuando se implemente `Families`, los permisos
+El backend exige `admin` en `/users`. Cuando se implemente `Families`, los permisos
 granulares deberán validarse en servidor, no solo ocultarse en el frontend.
 
 ## 6. Integraciones externas
@@ -134,7 +133,7 @@ al arrancar; la estructura se documenta en los `.env.example` de cada app.
 
 ## 8. Observaciones y riesgos
 
-- Sin autenticación ni autorización: todos los endpoints son públicos.
+- Cuentas y sesiones en memoria; ver la deuda en el módulo `auth`.
 - API y web usan el puerto 3000 por defecto según el `README.md`; verificar antes
   de ejecutarlas simultáneamente.
 - Reglas de dominio críticas aún por implementar: ledger inmutable, idempotencia

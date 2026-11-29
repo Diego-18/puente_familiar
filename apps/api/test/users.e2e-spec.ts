@@ -1,9 +1,6 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/common/setup';
-import { InMemoryUserRepository, USER_REPOSITORY } from '../src/modules/users/users.repository';
+import supertest from 'supertest';
+import { bearer, createTestApp, loginAsAdmin } from './helpers';
 
 const UUID_V4_SOURCE = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const UUID_V4 = new RegExp(`^${UUID_V4_SOURCE}$`, 'i');
@@ -11,17 +8,16 @@ const BASE = '/api/v1/users';
 
 describe('Users API (e2e)', () => {
   let app: INestApplication;
+  let adminToken: string;
+
+  /** Todas las peticiones de esta suite van autenticadas como administrador (002-auth). */
+  const request = (server: Parameters<typeof supertest>[0]) =>
+    supertest.agent(server).set(bearer(adminToken));
 
   // Una app por caso: el repositorio en memoria (y el rate limit) no se arrastran.
   beforeEach(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(USER_REPOSITORY)
-      .useClass(InMemoryUserRepository)
-      .compile();
-
-    app = moduleRef.createNestApplication({ bodyParser: false });
-    configureApp(app);
-    await app.init();
+    app = await createTestApp();
+    adminToken = await loginAsAdmin(app);
   });
 
   afterEach(async () => {
@@ -91,7 +87,10 @@ describe('Users API (e2e)', () => {
     await createUser('page1@example.com', 'Uno');
     await createUser('page2@example.com', 'Dos');
 
-    const response = await request(app.getHttpServer()).get(`${BASE}?page=1&limit=1`).expect(200);
+    // El filtro excluye al administrador inicial.
+    const response = await request(app.getHttpServer())
+      .get(`${BASE}?role=member&page=1&limit=1`)
+      .expect(200);
 
     expect(response.body.data).toHaveLength(1);
     expect(response.body.meta).toMatchObject({ page: 1, limit: 1, total: 2, totalPages: 2 });

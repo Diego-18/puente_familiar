@@ -54,4 +54,6 @@ Prefijo global `/api/v1`. Los endpoints de salud viven fuera del prefijo
 - El contrato OpenAPI aún no declara la respuesta `413` (cuerpo demasiado grande).
 - El validador de cuerpo vacío de PATCH es un `ClassDecorator` propio con
   `registerDecorator`, porque `@Validate` de `class-validator` es de propiedad.
-- Auth/roles aún no están implementados (`role` es dato, no autorización).
+- Desde [`002-auth`](./auth.md), todos los endpoints exigen sesión de `admin`
+  (`401` sin sesión, `403` con otro rol).
+- Los usuarios creados aquí no tienen contraseña y no pueden iniciar sesión.

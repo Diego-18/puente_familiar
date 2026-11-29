@@ -26,9 +26,7 @@ export function configureApp(app: INestApplication): void {
   app.use(express.urlencoded({ extended: true, limit: bodyLimit }));
 
   const requestId = new RequestIdMiddleware();
-  app.use((req: Request, res: Response, next: NextFunction) =>
-    requestId.use(req, res, next),
-  );
+  app.use((req: Request, res: Response, next: NextFunction) => requestId.use(req, res, next));
 
   const configuredOrigins = config.get<string>('CORS_ORIGINS') ?? '*';
   app.enableCors({
@@ -71,6 +69,8 @@ export function configureApp(app: INestApplication): void {
     .setTitle('Reto API')
     .setDescription('API REST base construida con NestJS y Spec-Driven Development')
     .setVersion('1.0')
+    .addBearerAuth()
+    .addTag('Auth')
     .addTag('Users')
     .addTag('Health')
     .build();

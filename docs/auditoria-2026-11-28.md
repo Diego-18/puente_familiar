@@ -31,10 +31,11 @@ no se recalculó.
 
 | ID | Estado |
 |---|---|
+| R-01 | Corregido en la API con `002-auth`: sesiones y `/users` solo para `admin` |
 | R-04 | Corregido: `null` responde 422. `role` requirió además cambiar `@IsOptional()` |
 | R-15 | Corregido: nombre en blanco responde 422 |
 | R-16 | Corregido: responde 413. Falta declararlo en el contrato OpenAPI |
-| R-06 | Parcial: `test:all` en verde (8 unitarias, 18 E2E); sin casos de error de `PUT` ni de 429 |
+| R-06 | Parcial: `test:all` en verde (17 unitarias, 29 E2E); sin casos de error de `PUT` ni de 429 |
 
 ## 2. Verificaciones ejecutadas (Node 26.13.1)
 
