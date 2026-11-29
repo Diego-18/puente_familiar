@@ -696,7 +696,7 @@ button.notice.unread .avatar {
   gap: 0.5rem;
   min-height: 3rem;
   border-radius: 99rem;
-  padding-inline: 1.35rem;
+  padding-inline: clamp(0.55rem, 2.8vw, 0.95rem);
   color: #c4bfd6;
   font-size: 0.9rem;
   font-weight: 700;
@@ -807,6 +807,16 @@ button.notice.unread .avatar {
     animation: none !important;
     transition: none !important;
   }
+}
+
+.success {
+  color: var(--good);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+input[readonly] {
+  color: var(--muted);
 }
 
 .errors {

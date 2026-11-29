@@ -20,4 +20,10 @@ export class PrismaSessionRepository implements SessionRepository {
   async remove(tokenHash: string): Promise<void> {
     await this.prisma.session.deleteMany({ where: { tokenHash } });
   }
+
+  async removeOthers(userId: string, keepTokenHash: string): Promise<void> {
+    await this.prisma.session.deleteMany({
+      where: { userId, tokenHash: { not: keepTokenHash } },
+    });
+  }
 }
