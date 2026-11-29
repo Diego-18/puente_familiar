@@ -1,6 +1,6 @@
 # Especificación: Historial de movimientos y notificaciones
 
-**ID de feature**: `008-historial-notificaciones` · **Estado**: `tasked` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `ledger` (nuevo), `notifications` (nuevo), `funds`, `contributions`, `withdrawals`
+**ID de feature**: `008-historial-notificaciones` · **Estado**: `implemented` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `ledger` (nuevo), `notifications` (nuevo), `funds`, `contributions`, `withdrawals`
 
 ## Contexto
 

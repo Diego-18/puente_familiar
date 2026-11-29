@@ -35,10 +35,11 @@ paths:
           schema: { type: string, format: date-time }
       responses:
         '200':
-          description: Lista paginada de movimientos
+          description: Lista paginada de movimientos, del más reciente al más antiguo
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MovementPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -107,6 +108,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Notification' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -138,7 +140,11 @@ components:
       enum:
         - fund.created
         - member.roles_changed
+        - member.removed
+        - invitation.created
         - invitation.accepted
+        - invitation.rejected
+        - invitation.cancelled
         - contribution.created
         - contribution.reversed
         - withdrawal.requested
@@ -222,6 +228,11 @@ components:
         detail: { type: string }
 
   responses:
+    BadRequest:
+      description: Identificador malformado
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Unauthorized:
       description: Sin sesión válida
       content:

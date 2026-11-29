@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { PAGE, setup as setupLedger } from '../../contributions/__tests__/fixtures';
 import type { Currency } from '../../exchange-rates/exchange-rates.types';
+import { InMemoryNotificationsRepository } from '../../notifications/in-memory-notifications.repository';
+import { NotificationsService } from '../../notifications/notifications.service';
 import { WithdrawalsService } from '../withdrawals.service';
 
 export { PAGE };
@@ -8,7 +10,9 @@ export { PAGE };
 /** Fondo con 300 USD: `maria` administra, `carlos` aporta y `andrea` es beneficiaria. */
 export async function setup() {
   const base = setupLedger();
-  const withdrawals = new WithdrawalsService(base.ledger, base.funds, base.rates);
+  const notificationRows = new InMemoryNotificationsRepository();
+  const notifications = new NotificationsService(notificationRows);
+  const withdrawals = new WithdrawalsService(base.ledger, base.funds, base.rates, notifications);
   const maria = await base.addMember(['administrator']);
   const carlos = await base.addMember(['contributor']);
   const andrea = await base.addMember(['beneficiary']);
@@ -47,6 +51,8 @@ export async function setup() {
     ...base,
     ledgerService: base.service,
     withdrawals,
+    notifications,
+    notificationRows,
     maria,
     carlos,
     andrea,

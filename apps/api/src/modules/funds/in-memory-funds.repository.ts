@@ -11,7 +11,14 @@ import {
   type InvitationScope,
   type MemberRepository,
 } from './funds.repository';
-import type { AuditEvent, Fund, FundInvitation, FundMember, Page, PageQuery } from './funds.types';
+import type {
+  Fund,
+  FundInvitation,
+  FundMember,
+  Page,
+  PageQuery,
+  StoredAuditEvent,
+} from './funds.types';
 
 const copy = <T>(value: T): T => structuredClone(value);
 
@@ -34,8 +41,8 @@ export class InMemoryFundStore implements FundStore {
   private fundRows = new Map<string, Fund>();
   private memberRows = new Map<string, FundMember>();
   private invitationRows = new Map<string, FundInvitation>();
-  /** Visible para las pruebas; el puerto solo permite insertar. */
-  readonly auditLog: AuditEvent[] = [];
+  /** Lo leen las pruebas y el historial (`008`); el puerto solo permite insertar. */
+  readonly auditLog: StoredAuditEvent[] = [];
   private queue: Promise<unknown> = Promise.resolve();
 
   readonly funds: FundRepository = {
@@ -71,8 +78,8 @@ export class InMemoryFundStore implements FundStore {
         ),
         query,
       ),
-    countActiveAdministrators: async (fundId) =>
-      this.activeMembers(fundId).filter((member) => member.roles.includes('administrator')).length,
+    countActiveAdministrators: async (fundId) => this.administrators(fundId).length,
+    listActiveAdministrators: async (fundId) => copy(this.administrators(fundId)),
     hasActiveMembership: async (userId) =>
       [...this.memberRows.values()].some(
         (member) => member.userId === userId && member.status === 'active',
@@ -114,7 +121,7 @@ export class InMemoryFundStore implements FundStore {
 
   readonly audit: AuditRepository = {
     append: async (event) => {
-      this.auditLog.push(copy(event));
+      this.auditLog.push({ ...copy(event), id: randomUUID() });
     },
     hasActor: async (userId) => this.auditLog.some((event) => event.actorUserId === userId),
   };
@@ -141,6 +148,10 @@ export class InMemoryFundStore implements FundStore {
     });
     this.queue = run.catch(() => undefined);
     return run;
+  }
+
+  private administrators(fundId: string): FundMember[] {
+    return this.activeMembers(fundId).filter((member) => member.roles.includes('administrator'));
   }
 
   private activeMembers(fundId: string): FundMember[] {

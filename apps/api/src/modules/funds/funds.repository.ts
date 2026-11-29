@@ -30,6 +30,7 @@ export interface MemberRepository {
   findByUser(fundId: string, userId: string): Promise<FundMember | null>;
   listActive(fundId: string, query: PageQuery): Promise<Page<FundMember>>;
   countActiveAdministrators(fundId: string): Promise<number>;
+  listActiveAdministrators(fundId: string): Promise<FundMember[]>;
   hasActiveMembership(userId: string): Promise<boolean>;
 }
 

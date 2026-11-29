@@ -66,6 +66,9 @@ export interface AuditEvent {
   createdAt: string;
 }
 
+/** Evento ya guardado: el historial (`008`) lo identifica por su `id`. */
+export type StoredAuditEvent = AuditEvent & { id: string };
+
 export interface PageQuery {
   page: number;
   limit: number;

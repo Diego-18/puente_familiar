@@ -13,6 +13,8 @@ import { ExchangeRatesModule } from './modules/exchange-rates/exchange-rates.mod
 import { FundsModule } from './modules/funds/funds.module';
 import { RolesGuard } from './modules/auth/roles.guard';
 import { HealthModule } from './modules/health/health.module';
+import { LedgerModule } from './modules/ledger/ledger.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { UsersModule } from './modules/users/users.module';
 import { WithdrawalsModule } from './modules/withdrawals/withdrawals.module';
 
@@ -42,6 +44,8 @@ import { WithdrawalsModule } from './modules/withdrawals/withdrawals.module';
     ExchangeRatesModule,
     ContributionsModule,
     WithdrawalsModule,
+    LedgerModule,
+    NotificationsModule,
     HealthModule,
   ],
   providers: [
