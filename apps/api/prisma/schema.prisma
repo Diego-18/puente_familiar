@@ -1,0 +1,51 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+// La URL de conexión vive en prisma.config.ts (CLI) y en DATABASE_URL (aplicación).
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  member
+
+  @@map("user_role")
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Se guarda ya normalizado en minúsculas por el servicio.
+  email     String   @unique @db.VarChar(254)
+  name      String
+  role      UserRole
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  credential Credential?
+  sessions   Session[]
+
+  @@map("users")
+}
+
+model Credential {
+  userId       String @id @map("user_id") @db.Uuid
+  passwordHash String @map("password_hash")
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("credentials")
+}
+
+model Session {
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}

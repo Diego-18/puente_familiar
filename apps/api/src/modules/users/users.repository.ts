@@ -42,6 +42,9 @@ export interface PaginatedUsers {
   total: number;
 }
 
+/** El almacenamiento rechazó un correo repetido (p. ej., dos altas simultáneas). */
+export class DuplicateEmailError extends Error {}
+
 export interface UserRepository {
   findAll(query: FindUsersQuery): Promise<PaginatedUsers>;
   findById(id: string): Promise<User | null>;
@@ -75,9 +78,7 @@ export class InMemoryUserRepository implements UserRepository {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
 
     return {
-      items: matching
-        .slice((page - 1) * limit, page * limit)
-        .map((user) => ({ ...user })),
+      items: matching.slice((page - 1) * limit, page * limit).map((user) => ({ ...user })),
       total: matching.length,
     };
   }

@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
-import {
-  InMemoryUserRepository,
-  USER_REPOSITORY,
-} from './users.repository';
+import { repositoryProvider } from '../../common/database/repository.provider';
+import { PrismaUserRepository } from './prisma-users.repository';
+import { InMemoryUserRepository, USER_REPOSITORY, type UserRepository } from './users.repository';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
@@ -10,8 +9,11 @@ import { UsersService } from './users.service';
   controllers: [UsersController],
   providers: [
     UsersService,
-    // Punto único de sustitución: cambiar useClass por un adaptador de BD real.
-    { provide: USER_REPOSITORY, useClass: InMemoryUserRepository },
+    repositoryProvider<UserRepository>(
+      USER_REPOSITORY,
+      InMemoryUserRepository,
+      PrismaUserRepository,
+    ),
   ],
   exports: [UsersService],
 })

@@ -2,11 +2,14 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import type { PaginationMetaDto } from '../../common/dto/pagination.dto';
 import { CreateUserDto, QueryUsersDto, ReplaceUserDto, UpdateUserDto } from './dto';
 import {
+  DuplicateEmailError,
   USER_REPOSITORY,
   type UpdateUserData,
   type User,
   type UserRepository,
 } from './users.repository';
+
+const EMAIL_TAKEN = 'Ya existe un usuario con ese email';
 
 @Injectable()
 export class UsersService {
@@ -16,11 +19,13 @@ export class UsersService {
     const email = this.normalizeEmail(dto.email);
     await this.ensureEmailAvailable(email);
 
-    return this.repository.create({
-      email,
-      name: dto.name.trim(),
-      role: dto.role ?? 'member',
-    });
+    return this.rejectDuplicates(
+      this.repository.create({
+        email,
+        name: dto.name.trim(),
+        role: dto.role ?? 'member',
+      }),
+    );
   }
 
   async findAll(query: QueryUsersDto): Promise<{ items: User[]; meta: PaginationMetaDto }> {
@@ -56,11 +61,13 @@ export class UsersService {
     const email = this.normalizeEmail(dto.email);
     await this.ensureEmailAvailable(email, id);
 
-    const user = await this.repository.replace(id, {
-      email,
-      name: dto.name.trim(),
-      role: dto.role,
-    });
+    const user = await this.rejectDuplicates(
+      this.repository.replace(id, {
+        email,
+        name: dto.name.trim(),
+        role: dto.role,
+      }),
+    );
     // El findOne previo evita el caso normal; esto cubre una carrera concurrente.
     if (!user) throw new NotFoundException('No existe un usuario con el id indicado');
     return user;
@@ -76,7 +83,7 @@ export class UsersService {
 
     if (changes.email) await this.ensureEmailAvailable(changes.email, id);
 
-    const user = await this.repository.update(id, changes);
+    const user = await this.rejectDuplicates(this.repository.update(id, changes));
     if (!user) throw new NotFoundException('No existe un usuario con el id indicado');
     return user;
   }
@@ -91,7 +98,17 @@ export class UsersService {
   private async ensureEmailAvailable(email: string, exceptId?: string): Promise<void> {
     const existing = await this.repository.findByEmail(email);
     if (existing && existing.id !== exceptId) {
-      throw new ConflictException('Ya existe un usuario con ese email');
+      throw new ConflictException(EMAIL_TAKEN);
+    }
+  }
+
+  // La comprobación previa no cubre dos escrituras simultáneas; la restricción sí.
+  private async rejectDuplicates<T>(write: Promise<T>): Promise<T> {
+    try {
+      return await write;
+    } catch (error) {
+      if (error instanceof DuplicateEmailError) throw new ConflictException(EMAIL_TAKEN);
+      throw error;
     }
   }
 

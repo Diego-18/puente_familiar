@@ -22,6 +22,13 @@ export const envSchema = z
     SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(28_800),
     ADMIN_EMAIL: optionalValue(z.string().email().max(254)),
     ADMIN_PASSWORD: optionalValue(z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH)),
+    DATABASE_URL: optionalValue(
+      z.string().regex(/^postgres(ql)?:\/\//, 'debe ser una URL de PostgreSQL'),
+    ),
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || Boolean(env.DATABASE_URL), {
+    path: ['DATABASE_URL'],
+    message: 'DATABASE_URL es obligatoria en producción',
   })
   .refine((env) => Boolean(env.ADMIN_EMAIL) === Boolean(env.ADMIN_PASSWORD), {
     path: ['ADMIN_EMAIL'],
