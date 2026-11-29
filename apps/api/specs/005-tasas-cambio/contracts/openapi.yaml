@@ -1,0 +1,141 @@
+openapi: 3.1.0
+info:
+  title: Tasas de cambio de referencia
+  version: 1.0.0
+  description: |
+    Contrato de 005-tasas-cambio. Solo lectura para cualquier persona autenticada.
+    No se expone la fuente cruda (FR-008). Cada respuesta incluye atribución (FR-007).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+
+paths:
+  /exchange-rates:
+    get:
+      tags: [ExchangeRates]
+      summary: Tasas vigentes de USD frente a las seis monedas admitidas
+      operationId: listExchangeRates
+      responses:
+        '200':
+          description: Tasas con fecha de origen y estado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RatesResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /conversions:
+    get:
+      tags: [ExchangeRates]
+      summary: Convierte un monto entre dos monedas admitidas (FR-001, FR-004)
+      operationId: convertAmount
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Currency' }
+        - name: to
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Currency' }
+        - name: amountMinor
+          in: query
+          required: true
+          description: Monto en centavos (entero positivo). R4 de architecture-review.
+          schema: { type: integer, minimum: 1, maximum: 999999999999 }
+      responses:
+        '200':
+          description: Conversión con tasa, fecha de origen y estado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversion' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  schemas:
+    Currency:
+      type: string
+      enum: [USD, EUR, COP, ARS, MXN, BRL]
+
+    Rate:
+      type: object
+      required: [quote, rate, sourceUpdatedAt, stale]
+      properties:
+        quote: { $ref: '#/components/schemas/Currency' }
+        rate:
+          type: string
+          description: Unidades de la moneda por cada USD, como cadena decimal.
+          example: '3574.68673700'
+        sourceUpdatedAt: { type: string, format: date-time }
+        stale:
+          type: boolean
+          description: true si la captura tiene más de 48 horas (FR-005).
+
+    RatesResponse:
+      type: object
+      required: [data, attribution]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Rate' }
+        attribution: { $ref: '#/components/schemas/Attribution' }
+
+    Conversion:
+      type: object
+      required: [from, to, amountMinor, convertedMinor, rate, sourceUpdatedAt, stale, attribution]
+      properties:
+        from: { $ref: '#/components/schemas/Currency' }
+        to: { $ref: '#/components/schemas/Currency' }
+        amountMinor: { type: integer }
+        convertedMinor:
+          type: integer
+          description: Resultado en centavos, redondeado al centavo más cercano (medio hacia par).
+        rate:
+          type: string
+          description: Tasa efectiva A→B como cadena decimal.
+          example: '11.91'
+        sourceUpdatedAt: { type: string, format: date-time }
+        stale: { type: boolean }
+        attribution: { $ref: '#/components/schemas/Attribution' }
+
+    Attribution:
+      type: object
+      required: [text, url]
+      properties:
+        text: { type: string, example: 'Rates By Exchange Rate API' }
+        url: { type: string, format: uri, example: 'https://www.exchangerate-api.com' }
+
+    Problem:
+      type: object
+      description: RFC 7807 Problem Details. Nunca incluye detalles internos.
+      required: [type, title, status]
+      properties:
+        type: { type: string, example: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+
+  responses:
+    Unauthorized:
+      description: Sin sesión válida
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Moneda no admitida o monto fuera de rango
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unavailable:
+      description: No hay tasa disponible para la moneda solicitada (FR-006)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
