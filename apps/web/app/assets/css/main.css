@@ -1,46 +1,358 @@
 :root {
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
+  line-height: 1.45;
+
+  --bg: light-dark(#f5f6f4, #121513);
+  --surface: light-dark(#ffffff, #1b201d);
+  --text: light-dark(#17201b, #e9efeb);
+  --muted: light-dark(#55625a, #a5b2aa);
+  --line: light-dark(#dbe1dd, #303833);
+  --accent: light-dark(#0b6b4a, #5fd3a4);
+  --accent-text: light-dark(#ffffff, #07251a);
+  --accent-soft: light-dark(#e4f2ec, #173328);
+  --danger: light-dark(#a4000f, #ff9a9f);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+p {
+  margin: 0;
+}
+
+/* Estructura */
+
+.topbar,
+.page {
+  width: min(36rem, 100%);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+}
+
+.topbar nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.brand {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page {
+  padding-block: 1rem 3rem;
+}
+
+.page > h1,
+.page > p {
+  margin-block: 1rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.actions > * {
+  flex: 1 1 10rem;
+}
+
+.actions:empty {
+  display: none;
+}
+
+/* Contenedores */
+
+.card,
+.item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
   padding: 1rem;
 }
 
-.card {
-  max-width: 24rem;
-  margin: 3rem auto;
-}
-
-form {
+.item {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-/* 16px evita el zoom automático al enfocar un campo en móvil. */
-input,
-button {
-  font-size: 1rem;
-  padding: 0.65rem;
+.highlight {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
-button {
-  margin-top: 0.75rem;
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item.link {
+  flex-direction: row;
+  justify-content: space-between;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.item.link:hover {
+  border-color: var(--accent);
+}
+
+/* Formularios */
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+label {
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+
+/* 16px evita el zoom automático al enfocar un campo en móvil. */
+input,
+select,
+button,
+.button {
+  font: inherit;
+  font-size: 1rem;
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+
+fieldset {
+  border: 0;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+legend {
+  font-weight: 600;
+  padding: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  margin: 0;
+  font-weight: 400;
+}
+
+.check input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+}
+
+button,
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 
+form > button {
+  margin-top: 0.75rem;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--accent);
+}
+
+button.danger {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+button.link-button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 400;
+  padding: 0;
+}
+
 button:disabled {
-  cursor: progress;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 2rem;
+}
+
+/* Piezas */
+
+.balance .amount {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.reference {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.reference label {
+  margin: 0;
+  font-weight: 400;
+}
+
+.reference select {
+  width: auto;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chip {
+  background: var(--accent-soft);
+  border-radius: 1rem;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.85rem;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  min-width: 1.4rem;
+  text-align: center;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+button.notice {
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.25rem;
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 400;
+  padding: 0.75rem 1rem;
+}
+
+button.notice.unread {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
 }
 
 .errors {
-  color: light-dark(#a4000f, #ff9a9f);
+  color: var(--danger);
+  margin: 0.25rem 0;
   padding-left: 1.25rem;
 }
 
-dd {
-  margin: 0 0 0.75rem;
-  overflow-wrap: anywhere;
+p.errors {
+  padding-left: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

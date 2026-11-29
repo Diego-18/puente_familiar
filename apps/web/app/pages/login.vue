@@ -12,7 +12,7 @@ const { pending, errorMessages, submit } = useSubmit(async () => {
 <template>
   <h1>Iniciar sesión</h1>
   <!-- `method="post"`: si se envía antes de hidratar, la clave no acaba en la URL. -->
-  <form method="post" @submit.prevent="submit">
+  <form class="card" method="post" @submit.prevent="submit">
     <label for="email">Correo</label>
     <input id="email" v-model="form.email" type="email" autocomplete="email" required maxlength="254">
 
