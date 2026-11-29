@@ -3,13 +3,20 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './common/config';
+import { DatabaseModule } from './common/database/database.module';
 import { ProblemDetailsFilter } from './common/filters';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { AuthGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
+import { ContributionsModule } from './modules/contributions/contributions.module';
+import { ExchangeRatesModule } from './modules/exchange-rates/exchange-rates.module';
+import { FundsModule } from './modules/funds/funds.module';
 import { RolesGuard } from './modules/auth/roles.guard';
 import { HealthModule } from './modules/health/health.module';
+import { LedgerModule } from './modules/ledger/ledger.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { UsersModule } from './modules/users/users.module';
+import { WithdrawalsModule } from './modules/withdrawals/withdrawals.module';
 
 @Module({
   imports: [
@@ -30,8 +37,15 @@ import { UsersModule } from './modules/users/users.module';
         ],
       }),
     }),
+    DatabaseModule,
     UsersModule,
     AuthModule,
+    FundsModule,
+    ExchangeRatesModule,
+    ContributionsModule,
+    WithdrawalsModule,
+    LedgerModule,
+    NotificationsModule,
     HealthModule,
   ],
   providers: [

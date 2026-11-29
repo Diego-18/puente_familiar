@@ -1,5 +1,21 @@
-/** Tipos del contrato `002-auth` de la API. */
+/** Tipos de los contratos `002-auth` y `009` de la API. */
+export type Country = 'CO' | 'AR' | 'MX' | 'BR' | 'VE'
+export type DocumentType = 'CC' | 'CE' | 'DNI' | 'CURP' | 'CPF' | 'CI' | 'PASSPORT'
+
+export interface DocumentInput {
+  country: Country
+  documentType: DocumentType
+  documentNumber: string
+}
+
+export interface MaskedDocument {
+  country: Country
+  documentType: DocumentType
+  maskedNumber: string
+}
+
 export interface User {
+  document: MaskedDocument | null
   id: string
   email: string
   name: string
@@ -29,6 +45,6 @@ export interface Credentials {
   password: string
 }
 
-export interface Registration extends Credentials {
+export interface Registration extends Credentials, DocumentInput {
   name: string
 }

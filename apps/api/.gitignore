@@ -6,6 +6,9 @@ dist/
 build/
 *.tsbuildinfo
 
+# Prisma: cliente generado
+src/generated/
+
 # tests
 coverage/
 .nyc_output/

@@ -12,6 +12,8 @@ export interface SessionRepository {
   save(session: Session): Promise<void>;
   findByTokenHash(tokenHash: string): Promise<Session | null>;
   remove(tokenHash: string): Promise<void>;
+  /** Cierra las sesiones de la cuenta salvo la indicada (011, FR-005). */
+  removeOthers(userId: string, keepTokenHash: string): Promise<void>;
 }
 
 @Injectable()
@@ -30,6 +32,12 @@ export class InMemorySessionRepository implements SessionRepository {
 
   async remove(tokenHash: string): Promise<void> {
     this.sessions.delete(tokenHash);
+  }
+
+  async removeOthers(userId: string, keepTokenHash: string): Promise<void> {
+    for (const [tokenHash, session] of this.sessions) {
+      if (session.userId === userId && tokenHash !== keepTokenHash) this.sessions.delete(tokenHash);
+    }
   }
 
   // Evita que las sesiones abandonadas se acumulen en memoria.

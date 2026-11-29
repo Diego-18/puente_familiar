@@ -1,4 +1,8 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  UnauthorizedException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InMemoryUserRepository } from '../../users/users.repository';
 import { UsersService } from '../../users/users.service';
@@ -9,13 +13,24 @@ import { InMemorySessionRepository } from '../sessions.repository';
 
 describe('AuthService', () => {
   const password = 'clave-de-prueba-123';
-  const account = { email: 'Ana@Example.com', name: 'Ana López', password };
+  const account = {
+    email: 'Ana@Example.com',
+    name: 'Ana López',
+    password,
+    country: 'CO' as const,
+    documentType: 'CC' as const,
+    documentNumber: '10.000.001',
+  };
+  const stored = { country: 'CO', documentType: 'CC', documentNumber: '10000001' };
   let users: UsersService;
   let credentials: InMemoryCredentialRepository;
   let service: AuthService;
 
   beforeEach(() => {
-    users = new UsersService(new InMemoryUserRepository());
+    users = new UsersService(new InMemoryUserRepository(), {
+      isInUse: async () => false,
+      hasFundRecords: async () => false,
+    });
     credentials = new InMemoryCredentialRepository();
     service = new AuthService(
       users,
@@ -40,7 +55,11 @@ describe('AuthService', () => {
 
   it('genera una sal distinta para la misma contraseña (NFR-001)', async () => {
     const first = await service.register(account);
-    const second = await service.register({ ...account, email: 'bob@example.com' });
+    const second = await service.register({
+      ...account,
+      email: 'bob@example.com',
+      documentNumber: '10000002',
+    });
 
     const hashes = await Promise.all(
       [first, second].map(async (user) => (await credentials.findByUserId(user.id))?.passwordHash),
@@ -54,6 +73,46 @@ describe('AuthService', () => {
     await expect(service.register({ ...account, email: 'ana@example.com' })).rejects.toBeInstanceOf(
       ConflictException,
     );
+  });
+
+  it('no deja una cuenta sin contraseña si falla su credencial (003 FR-003)', async () => {
+    jest.spyOn(credentials, 'save').mockRejectedValueOnce(new Error('sin conexión'));
+
+    await expect(service.register(account)).rejects.toThrow('sin conexión');
+    await expect(users.findByEmail(account.email)).resolves.toBeNull();
+  });
+
+  it('guarda el documento normalizado junto con la cuenta (009 FR-001, FR-003)', async () => {
+    const user = await service.register(account);
+
+    expect(user.document).toEqual(stored);
+  });
+
+  it('rechaza un documento repetido con un mensaje genérico (009 FR-004, FR-005)', async () => {
+    await service.register(account);
+    const repeated = { ...account, email: 'bob@example.com', documentNumber: '10000001' };
+
+    await expect(service.register(repeated)).rejects.toThrow(
+      new UnprocessableEntityException('No se pudo completar el registro'),
+    );
+    await expect(users.findByEmail(repeated.email)).resolves.toBeNull();
+  });
+
+  it.each([
+    ['un formato inválido', { documentNumber: '12' }],
+    ['un tipo ajeno al país', { documentType: 'DNI' as const }],
+  ])('rechaza %s sin crear la cuenta (009 FR-002, FR-003)', async (_case, change) => {
+    await expect(service.register({ ...account, ...change })).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+    await expect(users.findByEmail(account.email)).resolves.toBeNull();
+  });
+
+  it('libera el documento si el alta se revierte (009 FR-010)', async () => {
+    jest.spyOn(credentials, 'save').mockRejectedValueOnce(new Error('sin conexión'));
+    await expect(service.register(account)).rejects.toThrow('sin conexión');
+
+    await expect(service.register(account)).resolves.toMatchObject({ document: stored });
   });
 
   it('abre una sesión que autentica al usuario (FR-004, FR-006)', async () => {

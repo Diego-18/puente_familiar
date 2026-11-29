@@ -1,12 +1,25 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/setup';
 
+/** Cuenta ficticia válida para `POST /registrations`. */
+export const documentAccount = {
+  email: 'ana@example.com',
+  name: 'Ana López',
+  password: 'clave-de-prueba-123',
+  country: 'CO',
+  documentType: 'CC',
+  documentNumber: '7777123456',
+};
+
 /** App aislada con el mismo pipeline que producción. */
-export async function createTestApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+export async function createTestApp(
+  customize: (builder: TestingModuleBuilder) => TestingModuleBuilder = (builder) => builder,
+): Promise<INestApplication> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  const moduleRef = await customize(builder).compile();
   const app = moduleRef.createNestApplication({ bodyParser: false });
   configureApp(app);
   await app.init();

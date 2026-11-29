@@ -1,0 +1,248 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+// La URL de conexión vive en prisma.config.ts (CLI) y en DATABASE_URL (aplicación).
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  member
+
+  @@map("user_role")
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Se guarda ya normalizado en minúsculas por el servicio.
+  email     String   @unique @db.VarChar(254)
+  name      String
+  role      UserRole
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  /// Documento de identidad: las cuatro columnas son todas nulas o todas
+  /// informadas (restricción `users_document_all_or_none` en la migración).
+  country              String?   @db.Char(2)
+  documentType         String?   @map("document_type") @db.VarChar(8)
+  documentNumber       String?   @map("document_number") @db.VarChar(32)
+  documentRegisteredAt DateTime? @map("document_registered_at") @db.Timestamptz(3)
+
+  credential Credential?
+  sessions   Session[]
+
+  fundsCreated    Fund[]
+  memberships     FundMember[]
+  invitationsSent FundInvitation[]
+  auditEvents     AuditEvent[]
+  ledgerEntries   LedgerEntry[]
+
+  withdrawalsRequested Withdrawal[]   @relation("withdrawalBeneficiary")
+  withdrawalsDecided   Withdrawal[]   @relation("withdrawalDecider")
+  notifications        Notification[]
+
+  @@unique([country, documentType, documentNumber])
+  @@map("users")
+}
+
+model Credential {
+  userId       String @id @map("user_id") @db.Uuid
+  passwordHash String @map("password_hash")
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("credentials")
+}
+
+model Session {
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Las restricciones `CHECK` y el índice único parcial de invitaciones viven en
+/// la migración SQL: el esquema de Prisma no los expresa.
+model Fund {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(120)
+  baseCurrency String   @default("USD") @map("base_currency") @db.Char(3)
+  createdBy    String   @map("created_by") @db.Uuid
+  createdAt    DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @map("updated_at") @db.Timestamptz(3)
+
+  creator       User             @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  members       FundMember[]
+  invitations   FundInvitation[]
+  auditEvents   AuditEvent[]
+  ledgerEntries LedgerEntry[]
+  withdrawals   Withdrawal[]
+  notifications Notification[]
+
+  @@index([createdBy])
+  @@map("funds")
+}
+
+model FundMember {
+  id                             String    @id @default(uuid()) @db.Uuid
+  fundId                         String    @map("fund_id") @db.Uuid
+  userId                         String    @map("user_id") @db.Uuid
+  roles                          String[]
+  canContribute                  Boolean   @default(false) @map("can_contribute")
+  canRequestWithdrawal           Boolean   @default(false) @map("can_request_withdrawal")
+  canApproveWithdrawal           Boolean   @default(false) @map("can_approve_withdrawal")
+  canViewIndividualContributions Boolean   @default(false) @map("can_view_individual_contributions")
+  status                         String
+  joinedAt                       DateTime  @map("joined_at") @db.Timestamptz(3)
+  removedAt                      DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  fund Fund @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([fundId, userId])
+  @@index([userId, status])
+  @@index([fundId, status])
+  @@map("fund_members")
+}
+
+model FundInvitation {
+  id             String    @id @default(uuid()) @db.Uuid
+  fundId         String    @map("fund_id") @db.Uuid
+  country        String    @db.Char(2)
+  documentType   String    @map("document_type") @db.VarChar(8)
+  documentNumber String    @map("document_number") @db.VarChar(32)
+  roles          String[]
+  status         String
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @map("created_at") @db.Timestamptz(3)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  respondedAt    DateTime? @map("responded_at") @db.Timestamptz(3)
+
+  fund    Fund @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([country, documentType, documentNumber, status])
+  @@index([fundId, status])
+  @@map("fund_invitations")
+}
+
+/// Solo inserciones (NFR-002); `008` lo lee como historial.
+model AuditEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String   @map("actor_user_id") @db.Uuid
+  fundId      String?  @map("fund_id") @db.Uuid
+  action      String   @db.VarChar(64)
+  entity      String   @db.VarChar(32)
+  entityId    String   @map("entity_id") @db.Uuid
+  before      Json?
+  after       Json?
+  createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+
+  actor User  @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  fund  Fund? @relation(fields: [fundId], references: [id], onDelete: Restrict)
+
+  @@index([fundId, createdAt])
+  @@index([actorUserId])
+  @@map("audit_events")
+}
+
+/// Tasas de referencia con base USD. Se conservan las capturas anteriores para
+/// reconstruir aportes y retiros históricos. Los `CHECK` viven en la migración.
+model ExchangeRate {
+  id              String   @id @default(uuid()) @db.Uuid
+  base            String   @default("USD") @db.Char(3)
+  quote           String   @db.Char(3)
+  rate            Decimal  @db.Decimal(18, 8)
+  sourceUpdatedAt DateTime @map("source_updated_at") @db.Timestamptz(3)
+  fetchedAt       DateTime @map("fetched_at") @db.Timestamptz(3)
+  source          String   @db.VarChar(32)
+
+  @@unique([quote, sourceUpdatedAt])
+  @@index([quote, fetchedAt(sort: Desc)])
+  @@map("exchange_rates")
+}
+
+/// Libro mayor de solo inserción (006, D1). Los `CHECK` viven en la migración.
+model LedgerEntry {
+  id             String    @id @default(uuid()) @db.Uuid
+  fundId         String    @map("fund_id") @db.Uuid
+  direction      String
+  amountMinor    BigInt    @map("amount_minor")
+  currency       String    @db.Char(3)
+  usdAmountMinor BigInt    @map("usd_amount_minor")
+  rateApplied    Decimal?  @map("rate_applied") @db.Decimal(18, 8)
+  rateAsOf       DateTime? @map("rate_as_of") @db.Timestamptz(3)
+  source         String
+  referenceType  String    @map("reference_type")
+  referenceId    String    @map("reference_id") @db.Uuid
+  actorUserId    String    @map("actor_user_id") @db.Uuid
+  idempotencyKey String?   @map("idempotency_key") @db.Uuid
+  note           String?   @db.VarChar(280)
+  createdAt      DateTime  @map("created_at") @db.Timestamptz(3)
+
+  fund  Fund @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@unique([fundId, idempotencyKey])
+  @@unique([referenceType, referenceId, direction])
+  @@index([fundId, referenceType, createdAt])
+  @@index([actorUserId])
+  @@map("ledger_entries")
+}
+
+/// Solicitudes de retiro (007). Una solicitud `pending` o `approved` reserva su
+/// monto. Los `CHECK` viven en la migración.
+model Withdrawal {
+  id                  String    @id @default(uuid()) @db.Uuid
+  fundId              String    @map("fund_id") @db.Uuid
+  beneficiaryId       String    @map("beneficiary_user_id") @db.Uuid
+  usdAmountMinor      BigInt    @map("usd_amount_minor")
+  deliveryCurrency    String    @map("delivery_currency") @db.Char(3)
+  deliveryAmountMinor BigInt?   @map("delivery_amount_minor")
+  rateApplied         Decimal?  @map("rate_applied") @db.Decimal(18, 8)
+  rateAsOf            DateTime? @map("rate_as_of") @db.Timestamptz(3)
+  status              String
+  rejectionReason     String?   @map("rejection_reason") @db.VarChar(280)
+  simulated           Boolean   @default(false)
+  idempotencyKey      String    @map("idempotency_key") @db.Uuid
+  createdAt           DateTime  @map("requested_at") @db.Timestamptz(3)
+  approvedAt          DateTime? @map("approved_at") @db.Timestamptz(3)
+  disbursedAt         DateTime? @map("disbursed_at") @db.Timestamptz(3)
+  decidedBy           String?   @map("decided_by_user_id") @db.Uuid
+
+  fund        Fund  @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  beneficiary User  @relation("withdrawalBeneficiary", fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  decider     User? @relation("withdrawalDecider", fields: [decidedBy], references: [id], onDelete: Restrict)
+
+  @@unique([fundId, idempotencyKey])
+  @@index([fundId, status])
+  @@index([fundId, createdAt])
+  @@index([beneficiaryId])
+  @@index([decidedBy])
+  @@map("withdrawals")
+}
+
+/// Avisos dentro de la aplicación (008). Solo cambia `readAt`. El `CHECK` del tipo
+/// vive en la migración.
+model Notification {
+  id              String    @id @default(uuid()) @db.Uuid
+  recipientUserId String    @map("recipient_user_id") @db.Uuid
+  fundId          String?   @map("fund_id") @db.Uuid
+  type            String
+  message         String    @db.VarChar(280)
+  readAt          DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt       DateTime  @map("created_at") @db.Timestamptz(3)
+
+  recipient User  @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+  fund      Fund? @relation(fields: [fundId], references: [id], onDelete: Restrict)
+
+  @@index([recipientUserId, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
+}

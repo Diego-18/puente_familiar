@@ -1,10 +1,12 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
+import type { IdentityDocument } from '../../common/documents/document-catalog';
+import { parseIdentityDocument } from '../users/identity-document';
 import type { User, UserRole } from '../users/users.repository';
 import { UsersService } from '../users/users.service';
 import { CREDENTIAL_REPOSITORY, type CredentialRepository } from './credentials.repository';
-import type { LoginDto, RegisterDto } from './dto';
+import type { AccountDto, LoginDto, RegisterDto } from './dto';
 import { PasswordHasher } from './password-hasher';
 import { SESSION_REPOSITORY, type SessionRepository } from './sessions.repository';
 
@@ -29,11 +31,13 @@ export class AuthService {
   ) {}
 
   /** Registro abierto: el rol nunca lo elige quien se registra. */
-  register(dto: RegisterDto): Promise<User> {
-    return this.createAccount(dto, 'member');
+  async register(dto: RegisterDto): Promise<User> {
+    // Se valida antes de crear nada: un documento inválido no deja rastro.
+    return this.createAccount(dto, 'member', parseIdentityDocument(dto));
   }
 
-  async ensureAdmin(dto: RegisterDto): Promise<void> {
+  /** El primer administrador se crea sin documento (009, FR-011). */
+  async ensureAdmin(dto: AccountDto): Promise<void> {
     if (await this.users.findByEmail(dto.email)) return;
     await this.createAccount(dto, 'admin');
   }
@@ -81,13 +85,20 @@ export class AuthService {
   }
 
   private async createAccount(
-    { email, name, password }: RegisterDto,
+    { email, name, password }: AccountDto,
     role: UserRole,
+    document?: IdentityDocument,
   ): Promise<User> {
     // El hash (lento) se calcula antes, para no separar el alta de su credencial.
     const passwordHash = await this.hasher.hash(password);
-    const user = await this.users.create({ email, name, role });
-    await this.credentials.save({ userId: user.id, passwordHash });
+    const user = await this.users.create({ email, name, role }, document);
+    try {
+      await this.credentials.save({ userId: user.id, passwordHash });
+    } catch (error) {
+      // Sin credencial la cuenta no podría iniciar sesión y ocuparía el correo.
+      await this.users.remove(user.id);
+      throw error;
+    }
     return user;
   }
 

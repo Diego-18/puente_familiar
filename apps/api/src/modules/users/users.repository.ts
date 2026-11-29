@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import type { IdentityDocument } from '../../common/documents/document-catalog';
 
 /** Token de inyección: permite sustituir la implementación sin tocar el servicio. */
 export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
@@ -14,15 +15,19 @@ export interface User {
   role: UserRole;
   createdAt: string;
   updatedAt: string;
+  /** `null` mientras la cuenta no lo haya registrado (009, FR-006). */
+  document: IdentityDocument | null;
 }
 
 export interface CreateUserData {
   email: string;
   name: string;
   role: UserRole;
+  document?: IdentityDocument;
 }
 
-export type ReplaceUserData = CreateUserData;
+/** El reemplazo administrativo no toca el documento: solo lo cambia su titular. */
+export type ReplaceUserData = Omit<CreateUserData, 'document'>;
 
 export interface UpdateUserData {
   email?: string;
@@ -42,13 +47,21 @@ export interface PaginatedUsers {
   total: number;
 }
 
+/** El almacenamiento rechazó un correo repetido (p. ej., dos altas simultáneas). */
+export class DuplicateEmailError extends Error {}
+
+/** El almacenamiento rechazó un documento que ya tiene otra cuenta (009, FR-004). */
+export class DuplicateDocumentError extends Error {}
+
 export interface UserRepository {
   findAll(query: FindUsersQuery): Promise<PaginatedUsers>;
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
+  findByDocument(document: IdentityDocument): Promise<User | null>;
   create(data: CreateUserData): Promise<User>;
   replace(id: string, data: ReplaceUserData): Promise<User | null>;
   update(id: string, data: UpdateUserData): Promise<User | null>;
+  setDocument(id: string, document: IdentityDocument): Promise<User | null>;
   remove(id: string): Promise<boolean>;
 }
 
@@ -75,9 +88,7 @@ export class InMemoryUserRepository implements UserRepository {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
 
     return {
-      items: matching
-        .slice((page - 1) * limit, page * limit)
-        .map((user) => ({ ...user })),
+      items: matching.slice((page - 1) * limit, page * limit).map((user) => ({ ...user })),
       total: matching.length,
     };
   }
@@ -93,7 +104,15 @@ export class InMemoryUserRepository implements UserRepository {
     return user ? { ...user } : null;
   }
 
+  async findByDocument(document: IdentityDocument): Promise<User | null> {
+    const user = this.withDocument(document);
+    return user ? { ...user } : null;
+  }
+
+  // Comprobar y escribir ocurre sin `await` en medio: dos altas simultáneas no se cruzan.
   async create(data: CreateUserData): Promise<User> {
+    if (data.document) this.ensureDocumentFree(data.document);
+
     const now = new Date().toISOString();
     const user: User = {
       id: randomUUID(),
@@ -102,9 +121,20 @@ export class InMemoryUserRepository implements UserRepository {
       role: data.role,
       createdAt: now,
       updatedAt: now,
+      document: data.document ?? null,
     };
     this.users.set(user.id, user);
     return { ...user };
+  }
+
+  async setDocument(id: string, document: IdentityDocument): Promise<User | null> {
+    const existing = this.users.get(id);
+    if (!existing) return null;
+    this.ensureDocumentFree(document, id);
+
+    const updated: User = { ...existing, document, updatedAt: new Date().toISOString() };
+    this.users.set(id, updated);
+    return { ...updated };
   }
 
   async replace(id: string, data: ReplaceUserData): Promise<User | null> {
@@ -137,5 +167,19 @@ export class InMemoryUserRepository implements UserRepository {
 
   async remove(id: string): Promise<boolean> {
     return this.users.delete(id);
+  }
+
+  private ensureDocumentFree(document: IdentityDocument, exceptId?: string): void {
+    const owner = this.withDocument(document);
+    if (owner && owner.id !== exceptId) throw new DuplicateDocumentError();
+  }
+
+  private withDocument(document: IdentityDocument): User | undefined {
+    return [...this.users.values()].find(
+      (user) =>
+        user.document?.country === document.country &&
+        user.document.documentType === document.documentType &&
+        user.document.documentNumber === document.documentNumber,
+    );
   }
 }

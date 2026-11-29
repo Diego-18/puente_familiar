@@ -203,6 +203,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: La cuenta tiene registros en fondos y no puede eliminarse (004-fondos-roles)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '401':
           description: Falta una sesión válida (002-auth)
         '403':

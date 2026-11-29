@@ -14,8 +14,8 @@ El monorepo tiene una API REST (NestJS 11) y un frontend Nuxt 4 sobre
 el que se construirá una demo de fondos familiares. Hoy existe el scaffold base:
 recurso `Users` de referencia, pipeline HTTP completo y esqueleto de Nuxt. Los
 módulos de negocio (familias, fondos, retiros, tasas, notificaciones) se
-incorporarán uno a uno con SDD. Persistencia actual en memoria, sin integraciones
-externas.
+incorporarán uno a uno con SDD. Usuarios y sesiones persisten en PostgreSQL
+(Neon) cuando se configura; no hay más integraciones externas.
 
 ## 2. Stack tecnológico
 
@@ -26,7 +26,7 @@ externas.
 | Validación | `class-validator` + `class-transformer` vía `ValidationPipe` global |
 | Configuración | `@nestjs/config` + Zod (`fail-fast`) |
 | Documentación API | `@nestjs/swagger`; contrato fuente de verdad en OpenAPI por feature |
-| Persistencia | `InMemoryUserRepository` detrás del puerto `USER_REPOSITORY`; Prisma/PostgreSQL previstos |
+| Persistencia | PostgreSQL (Neon) con Prisma 7 detrás de los puertos de repositorio; en memoria sin `DATABASE_URL` fuera de producción |
 | Seguridad HTTP | `helmet`, CORS configurable, `@nestjs/throttler`, límite de body |
 | Observabilidad | Interceptor de logs, `X-Request-Id`, Problem Details RFC 7807 |
 | Testing | Jest + Supertest; `npm run test:all` = typecheck + lint + unit + e2e + build |
@@ -55,10 +55,14 @@ de `family_members` y la separación entre aprobar y desembolsar se documentan e
 
 ### 3.3 Base de datos
 
-No hay base de datos en el scaffold: el repositorio es en memoria por diseño y se
-inyecta mediante el token `USER_REPOSITORY`, para poder sustituirlo sin tocar
-controlador ni servicio. Las migraciones se planean en `apps/api/prisma/migrations`
-como única fuente; los seeds deben ser reproducibles para la demo.
+Cada repositorio se inyecta mediante un token (`USER_REPOSITORY`,
+`CREDENTIAL_REPOSITORY`, `SESSION_REPOSITORY`). Con `DATABASE_URL` se usa el
+adaptador Prisma; sin ella, el de memoria (obligatoria en producción). La
+aplicación usa la conexión con pool (`DATABASE_URL`) y la CLI la directa
+(`DIRECT_URL`); `npm run db:deploy` aplica las migraciones de
+`apps/api/prisma/migrations`, única fuente. Los seeds deben ser reproducibles
+para la demo. Detalle en
+[`003-database-persistence`](../apps/api/specs/003-database-persistence/plan.md).
 
 ### 3.4 Capa HTTP / API
 

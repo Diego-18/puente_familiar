@@ -38,7 +38,7 @@ export function configureApp(app: INestApplication): void {
             .map((origin) => origin.trim())
             .filter(Boolean),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'Idempotency-Key'],
     exposedHeaders: ['Location', 'X-Request-Id'],
   });
 
@@ -66,7 +66,7 @@ export function configureApp(app: INestApplication): void {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Reto API')
+    .setTitle('Puente Familiar API')
     .setDescription('API REST base construida con NestJS y Spec-Driven Development')
     .setVersion('1.0')
     .addBearerAuth()
