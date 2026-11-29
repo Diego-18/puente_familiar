@@ -15,10 +15,12 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-# `prisma migrate deploy` se ejecuta con esta imagen antes de arrancar.
+# Esquema y configuración para `prisma migrate deploy` al arrancar.
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/prisma.config.ts ./
 COPY package*.json ./
 USER node
 EXPOSE 3000
-CMD ["node", "dist/main"]
+# El plan gratuito de Render no admite comando previo al despliegue: se migra al
+# arrancar y, si falla, la API no inicia. `exec` deja que Node reciba SIGTERM.
+CMD ["sh", "-c", "npm run db:deploy && exec node dist/main"]

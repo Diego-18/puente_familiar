@@ -1,0 +1,27 @@
+# API (apps/api) en Render. La web se despliega en Netlify: ver docs/deployment.md.
+services:
+  - type: web
+    name: puente-familiar-api
+    runtime: docker
+    plan: free
+    region: ohio
+    branch: master
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # `sync: false`: Render pide el valor en su panel; nunca va al repo.
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
