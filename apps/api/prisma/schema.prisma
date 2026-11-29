@@ -39,6 +39,7 @@ model User {
   memberships     FundMember[]
   invitationsSent FundInvitation[]
   auditEvents     AuditEvent[]
+  ledgerEntries   LedgerEntry[]
 
   @@unique([country, documentType, documentNumber])
   @@map("users")
@@ -73,10 +74,11 @@ model Fund {
   createdAt    DateTime @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @map("updated_at") @db.Timestamptz(3)
 
-  creator     User             @relation(fields: [createdBy], references: [id], onDelete: Restrict)
-  members     FundMember[]
-  invitations FundInvitation[]
-  auditEvents AuditEvent[]
+  creator       User             @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  members       FundMember[]
+  invitations   FundInvitation[]
+  auditEvents   AuditEvent[]
+  ledgerEntries LedgerEntry[]
 
   @@index([createdBy])
   @@map("funds")
@@ -159,4 +161,32 @@ model ExchangeRate {
   @@unique([quote, sourceUpdatedAt])
   @@index([quote, fetchedAt(sort: Desc)])
   @@map("exchange_rates")
+}
+
+/// Libro mayor de solo inserción (006, D1). Los `CHECK` viven en la migración.
+model LedgerEntry {
+  id             String    @id @default(uuid()) @db.Uuid
+  fundId         String    @map("fund_id") @db.Uuid
+  direction      String
+  amountMinor    BigInt    @map("amount_minor")
+  currency       String    @db.Char(3)
+  usdAmountMinor BigInt    @map("usd_amount_minor")
+  rateApplied    Decimal?  @map("rate_applied") @db.Decimal(18, 8)
+  rateAsOf       DateTime? @map("rate_as_of") @db.Timestamptz(3)
+  source         String
+  referenceType  String    @map("reference_type")
+  referenceId    String    @map("reference_id") @db.Uuid
+  actorUserId    String    @map("actor_user_id") @db.Uuid
+  idempotencyKey String?   @map("idempotency_key") @db.Uuid
+  note           String?   @db.VarChar(280)
+  createdAt      DateTime  @map("created_at") @db.Timestamptz(3)
+
+  fund  Fund @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@unique([fundId, idempotencyKey])
+  @@unique([referenceType, referenceId, direction])
+  @@index([fundId, referenceType, createdAt])
+  @@index([actorUserId])
+  @@map("ledger_entries")
 }

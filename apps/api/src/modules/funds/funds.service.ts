@@ -12,6 +12,7 @@ import { maskDocumentNumber } from '../../common/utils/mask-document';
 import { parseIdentityDocument, type DocumentInput } from '../users/identity-document';
 import type { User } from '../users/users.repository';
 import { UsersService } from '../users/users.service';
+import { FUND_NOT_FOUND, requireActiveMember } from './funds.membership';
 import { applyChanges, defaultPermissions } from './funds.permissions';
 import {
   DuplicatePendingInvitationError,
@@ -34,8 +35,6 @@ import type {
 
 const INVITATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-// Mismo mensaje para lo inexistente y lo ajeno (FR-008).
-const FUND_NOT_FOUND = 'No existe un fondo con el id indicado';
 const MEMBER_NOT_FOUND = 'No existe un integrante con el id indicado';
 const INVITATION_NOT_FOUND = 'No existe una invitación con el id indicado';
 const NOT_ALLOWED = 'No tiene permiso para esta operación';
@@ -99,14 +98,14 @@ export class FundsService {
   }
 
   async getFund(userId: string, fundId: string): Promise<Fund> {
-    await this.requireMember(this.store, fundId, userId);
+    await requireActiveMember(this.store.members, fundId, userId);
     const fund = await this.store.funds.findById(fundId);
     if (!fund) throw new NotFoundException(FUND_NOT_FOUND);
     return fund;
   }
 
   async listMembers(userId: string, fundId: string, query: PageQuery): Promise<Paged<MemberView>> {
-    await this.requireMember(this.store, fundId, userId);
+    await requireActiveMember(this.store.members, fundId, userId);
     const { items, total } = await this.store.members.listActive(fundId, query);
     const views = await Promise.all(items.map((member) => this.toView(member)));
     return this.paged({ items: views, total }, query);
@@ -327,22 +326,12 @@ export class FundsService {
     };
   }
 
-  private async requireMember(
-    repos: FundRepositories,
-    fundId: string,
-    userId: string,
-  ): Promise<FundMember> {
-    const member = await repos.members.findByUser(fundId, userId);
-    if (member?.status !== 'active') throw new NotFoundException(FUND_NOT_FOUND);
-    return member;
-  }
-
   private async requireAdministrator(
     repos: FundRepositories,
     fundId: string,
     userId: string,
   ): Promise<void> {
-    const member = await this.requireMember(repos, fundId, userId);
+    const member = await requireActiveMember(repos.members, fundId, userId);
     if (!member.roles.includes('administrator')) throw new ForbiddenException(NOT_ALLOWED);
   }
 

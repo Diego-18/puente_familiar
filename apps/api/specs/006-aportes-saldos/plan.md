@@ -28,6 +28,16 @@
 - **D6. Simulado**: toda línea de aporte lleva `source = 'SIMULATED'`.
 - **D7. Visibilidad**: cada integrante ve sus aportes; con `canViewIndividualContributions`, ve los de todos (FR-006).
 
+### Decisiones tomadas al implementar (certeza ≥ 80 %, §VI)
+
+- **D8. Fecha del aporte** (FR-001): es la del registro (`createdAt`). El contrato no admite fecha en el alta y `005` solo convierte con la tasa vigente.
+- **D9. Tasa guardada**: `rate_applied` son unidades de la moneda por USD. La tasa efectiva inversa, a 8 decimales, no reproduce el monto.
+- **D10. Quién anula**: solo el aportante, mientras sea integrante activo (historia 3). Quien puede ver aportes ajenos recibe `403`; quien no, `404` (FR-006). La spec no concede anulación al administrador.
+- **D11. Monto mínimo**: un aporte que equivale a menos de un centavo de USD se rechaza con `422`.
+- **D12. Transacción**: `LedgerStore` reutiliza el bloqueo de fila del fondo de `004`; libro mayor, membresía y auditoría se confirman juntos.
+- **D13. CORS**: `Idempotency-Key` se añade a las cabeceras permitidas.
+- **Para `007`**: al introducir reservas, anular un aporte no debe dejar el saldo disponible en negativo; hoy no puede ocurrir porque no hay salidas.
+
 ## Modelo de datos
 
 Tabla `ledger_entries`:

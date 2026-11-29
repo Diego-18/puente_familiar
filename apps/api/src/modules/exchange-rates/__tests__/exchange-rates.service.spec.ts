@@ -83,6 +83,16 @@ describe('ExchangeRatesService', () => {
     });
   });
 
+  describe('contabilización en USD (006, FR-002)', () => {
+    it('entrega el equivalente y la tasa de la moneda de origen, reproducible', async () => {
+      await expect(service.toUsd('COP', 107_240_602)).resolves.toEqual({
+        usdMinor: 30_000,
+        unitsPerUsd: '3574.68673700',
+        sourceUpdatedAt: '2026-11-28T00:02:31.000Z',
+      });
+    });
+  });
+
   describe('refresco diario (FR-001, FR-002; D1)', () => {
     it('captura las seis monedas en la primera consulta (SC-001)', async () => {
       const rates = await service.listRates();

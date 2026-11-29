@@ -4,7 +4,7 @@ import { IsIn, IsInt, Max, Min } from 'class-validator';
 import type { Conversion, RateView } from '../exchange-rates.service';
 import { CURRENCIES, type Currency } from '../exchange-rates.types';
 
-const MAX_AMOUNT_MINOR = 999_999_999_999;
+export const MAX_AMOUNT_MINOR = 999_999_999_999;
 
 export class ConversionQueryDto {
   @ApiProperty({ enum: CURRENCIES })
@@ -37,7 +37,7 @@ export class AttributionDto {
   url!: string;
 }
 
-const ATTRIBUTION: AttributionDto = {
+export const ATTRIBUTION: AttributionDto = {
   text: 'Rates By Exchange Rate API',
   url: 'https://www.exchangerate-api.com',
 };

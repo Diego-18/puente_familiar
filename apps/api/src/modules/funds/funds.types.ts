@@ -59,7 +59,7 @@ export interface AuditEvent {
   actorUserId: string;
   fundId: string;
   action: string;
-  entity: 'fund' | 'member' | 'invitation';
+  entity: 'fund' | 'member' | 'invitation' | 'contribution';
   entityId: string;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;

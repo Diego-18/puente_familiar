@@ -218,10 +218,19 @@ export class PrismaFundStore implements FundStore {
   }
 
   transaction<T>(fundId: string | null, work: (repos: FundRepositories) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction(async (tx) => {
-      // Serializa los cambios sobre un mismo fondo hasta confirmar (D4).
-      if (fundId) await tx.$queryRaw`SELECT id FROM funds WHERE id = ${fundId}::uuid FOR UPDATE`;
-      return work(repositories(tx));
-    }, TRANSACTION_OPTIONS);
+    return fundTransaction(this.prisma, fundId, work);
   }
+}
+
+/** `tx` permite que otro libro (006) escriba en la misma transacción. */
+export function fundTransaction<T>(
+  prisma: PrismaService,
+  fundId: string | null,
+  work: (repos: FundRepositories, tx: Client) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    // Serializa los cambios sobre un mismo fondo hasta confirmar (D4).
+    if (fundId) await tx.$queryRaw`SELECT id FROM funds WHERE id = ${fundId}::uuid FOR UPDATE`;
+    return work(repositories(tx), tx);
+  }, TRANSACTION_OPTIONS);
 }

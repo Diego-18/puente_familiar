@@ -1,6 +1,6 @@
 # Especificación: Aportes y saldos del fondo
 
-**ID de feature**: `006-aportes-saldos` · **Estado**: `tasked` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `contributions` (nuevo), `funds`, `exchange-rates`
+**ID de feature**: `006-aportes-saldos` · **Estado**: `implemented` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `contributions` (nuevo), `funds`, `exchange-rates`
 
 ## Contexto
 

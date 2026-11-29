@@ -10,10 +10,10 @@ import {
   IsString,
   MaxLength,
   MinLength,
-  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { PaginationMetaDto, PaginationQueryDto } from '../../../common/dto/pagination.dto';
+import { Optional } from '../../../common/utils/optional';
 import { Trim } from '../../../common/utils/trim';
 import { DocumentDto, MaskedDocumentDto } from '../../users/dto';
 import type { MemberView } from '../funds.service';
@@ -27,9 +27,6 @@ import {
   type InvitationResponse,
   type InvitationStatus,
 } from '../funds.types';
-
-/** Opcional que no admite `null`: solo se omite la validación si no se envía. */
-const Optional = () => ValidateIf((_object, value) => value !== undefined);
 
 const Roles = (): PropertyDecorator => (target, key) => {
   for (const decorator of [
