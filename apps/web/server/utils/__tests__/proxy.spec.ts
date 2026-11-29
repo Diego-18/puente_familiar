@@ -15,6 +15,8 @@ describe('isProxyAllowed (002, D1)', () => {
     ['GET', 'notifications/unread-count'],
     ['GET', 'conversions'],
     ['PUT', `users/${ID}/document`],
+    ['PUT', `users/${ID}/password`],
+    ['PATCH', `users/${ID}/profile`],
   ])('reenvía %s %s', (method, path) => {
     expect(isProxyAllowed(method, path)).toBe(true)
   })

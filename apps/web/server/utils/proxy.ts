@@ -23,9 +23,10 @@ const ALLOWED: Record<string, string[]> = {
     'funds/:id/(members|withdrawals)/:id',
     'invitations/:id',
     'notifications/:id',
+    'users/:id/profile',
   ],
   DELETE: ['funds/:id/members/:id'],
-  PUT: ['users/:id/document'],
+  PUT: ['users/:id/(document|password)'],
 }
 
 export const isProxyAllowed = (method: string, path: string) =>

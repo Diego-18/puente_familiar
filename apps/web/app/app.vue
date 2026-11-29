@@ -2,6 +2,11 @@
 const auth = useAuthStore()
 const route = useRoute()
 const unread = useUnread()
+/** Pestaña activa: las pantallas de un fondo cuelgan de Inicio. */
+const section = computed(() => {
+  if (route.path === '/avisos') return 'notices'
+  return route.path.startsWith('/perfil') ? 'profile' : 'home'
+})
 
 const { pending, errorMessages, submit: logout } = useSubmit(async () => {
   await auth.logout()
@@ -34,10 +39,10 @@ onMounted(() => {
   </main>
 
   <nav v-if="auth.user" class="tabbar" aria-label="Principal">
-    <NuxtLink to="/" :class="{ current: route.path !== '/avisos' }">
+    <NuxtLink to="/" :class="{ current: section === 'home' }">
       <AppIcon name="home" />Inicio
     </NuxtLink>
-    <NuxtLink to="/avisos" :class="{ current: route.path === '/avisos' }">
+    <NuxtLink to="/avisos" :class="{ current: section === 'notices' }">
       <span class="with-badge">
         <AppIcon name="bell" />
         <span v-if="unread.count.value" class="badge">
@@ -45,6 +50,9 @@ onMounted(() => {
         </span>
       </span>
       Avisos
+    </NuxtLink>
+    <NuxtLink to="/perfil" :class="{ current: section === 'profile' }">
+      <AppIcon name="user" />Perfil
     </NuxtLink>
   </nav>
 </template>

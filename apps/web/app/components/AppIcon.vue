@@ -2,6 +2,7 @@
 /** Trazos propios sobre una cuadrícula de 24 (004, D4). Siempre decorativos. */
 const PATHS = {
   plus: 'M12 5v14M5 12h14',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20a7.5 7.5 0 0 1 15 0',
   send: 'M7 17 17 7M9 7h8v8',
   receive: 'M17 7 7 17M15 17H7V9',
   people: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 19v-1a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6',

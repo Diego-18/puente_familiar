@@ -23,6 +23,8 @@ const FIELD_LABELS: Record<string, string> = {
   name: 'Nombre',
   email: 'Correo',
   password: 'Contraseña',
+  currentPassword: 'Contraseña actual',
+  newPassword: 'Contraseña nueva',
   country: 'País',
   documentType: 'Tipo de documento',
   documentNumber: 'Número de documento',
