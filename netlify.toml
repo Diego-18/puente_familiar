@@ -1,4 +1,4 @@
-# Web (apps/web). La API se despliega en Railway: ver docs/deployment.md.
+# Web (apps/web). La API se despliega en Render: ver docs/deployment.md.
 [build]
   base = "apps/web"
   command = "npm run build"

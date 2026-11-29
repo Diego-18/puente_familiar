@@ -1,9 +1,10 @@
-# Despliegue: web en Netlify, API en Railway
+# Despliegue: web en Netlify, API en Render
 
-Estado: aprobado en conversación el 2026-11-29.
+Estado: aprobado en conversación el 2026-11-29. Cambio del mismo día: Render
+sustituye a Railway, que no ofrecía plan gratuito para esta cuenta.
 
 ## Intención
-Publicar la demo: `apps/web` en Netlify y `apps/api` en Railway, desplegando
+Publicar la demo: `apps/web` en Netlify y `apps/api` en Render, desplegando
 ambas desde GitHub con cada push a `master`.
 
 ## Alcance
@@ -15,22 +16,25 @@ ambas desde GitHub con cada push a `master`.
 ## Enfoques
 | Enfoque | A cambio |
 |---|---|
-| **Desde GitHub (elegido)** | Hay que autorizar el repo en Railway y Netlify |
+| **Desde GitHub (elegido)** | Hay que autorizar el repo en Render y Netlify |
 | Manual con las CLI | Instalar herramientas y repetir en cada cambio |
 
 ## Diseño
 1. Dockerfile de la API: la imagen final incluye Prisma CLI, `prisma/` y
    `prisma.config.ts`.
-2. `apps/api/railway.json`: build con Dockerfile, `prisma migrate deploy` antes de
-   arrancar, comprobación en `/health`.
+2. `render.yaml` en la raíz: plan gratuito, build con Dockerfile y comprobación
+   en `/health`. El contenedor ejecuta `prisma migrate deploy` antes de arrancar
+   (el comando previo al despliegue es de pago).
 3. `netlify.toml` en la raíz: base `apps/web`, build Nuxt, publica `dist`.
 4. Neon: base de producción vacía; la actual queda para pruebas.
-5. Variables en Railway: `DATABASE_URL` (pool), `DIRECT_URL` (directa),
+5. Variables en Render: `DATABASE_URL` (pool), `DIRECT_URL` (directa),
    `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS` (URL de Netlify),
    `NODE_ENV=production`. Los secretos los introduce el dueño del proyecto.
-6. Variable en Netlify: `NUXT_API_BASE_URL` (URL de Railway + `/api/v1`).
+6. Variable en Netlify: `NUXT_API_BASE_URL` (URL de Render + `/api/v1`).
 
 ## Riesgo aceptado
+La API gratuita se duerme tras 15 minutos sin tráfico.
+
 Las peticiones llegan a la API desde Netlify, así que el límite de 10 intentos por
 minuto en registro y sesión puede compartirse entre usuarios.
 
