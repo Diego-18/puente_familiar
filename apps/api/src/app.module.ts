@@ -14,6 +14,7 @@ import { FundsModule } from './modules/funds/funds.module';
 import { RolesGuard } from './modules/auth/roles.guard';
 import { HealthModule } from './modules/health/health.module';
 import { UsersModule } from './modules/users/users.module';
+import { WithdrawalsModule } from './modules/withdrawals/withdrawals.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { UsersModule } from './modules/users/users.module';
     FundsModule,
     ExchangeRatesModule,
     ContributionsModule,
+    WithdrawalsModule,
     HealthModule,
   ],
   providers: [

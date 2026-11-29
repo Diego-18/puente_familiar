@@ -2,6 +2,8 @@ import type { PrismaService } from '../../common/database/prisma.service';
 import { Prisma, type LedgerEntry as LedgerRow } from '../../generated/prisma/client';
 import type { Currency } from '../exchange-rates/exchange-rates.types';
 import { fundTransaction } from '../funds/prisma-funds.repository';
+import { prismaWithdrawalRepository } from '../withdrawals/prisma-withdrawals.repository';
+import type { WithdrawalRepository } from '../withdrawals/withdrawals.repository';
 import {
   type LedgerRepositories,
   type LedgerRepository,
@@ -40,9 +42,7 @@ function ledgerRepository(db: Client): LedgerRepository {
   };
 
   const findOne = async (where: Prisma.LedgerEntryWhereInput) => {
-    const row = await db.ledgerEntry.findFirst({
-      where: { ...where, referenceType: 'contribution' },
-    });
+    const row = await db.ledgerEntry.findFirst({ where });
     return row ? (await withReversals([row]))[0] : null;
   };
 
@@ -57,7 +57,8 @@ function ledgerRepository(db: Client): LedgerRepository {
           },
         }),
       ),
-    findContribution: (fundId, contributionId) => findOne({ fundId, referenceId: contributionId }),
+    findContribution: (fundId, contributionId) =>
+      findOne({ fundId, referenceId: contributionId, referenceType: 'contribution' }),
     findByIdempotencyKey: (fundId, key) => findOne({ fundId, idempotencyKey: key }),
     // Consultas en serie: dentro de una transacción comparten una sola conexión.
     listContributions: async (fundId, { page, limit, contributorId }) => {
@@ -87,14 +88,21 @@ function ledgerRepository(db: Client): LedgerRepository {
 
 export class PrismaLedgerStore implements LedgerStore {
   readonly ledger: LedgerRepository;
+  readonly withdrawals: WithdrawalRepository;
 
   constructor(private readonly prisma: PrismaService) {
     this.ledger = ledgerRepository(prisma);
+    this.withdrawals = prismaWithdrawalRepository(prisma);
   }
 
   transaction<T>(fundId: string, work: (repos: LedgerRepositories) => Promise<T>): Promise<T> {
     return fundTransaction(this.prisma, fundId, ({ members, audit }, tx) =>
-      work({ ledger: ledgerRepository(tx), members, audit }),
+      work({
+        ledger: ledgerRepository(tx),
+        withdrawals: prismaWithdrawalRepository(tx),
+        members,
+        audit,
+      }),
     );
   }
 }

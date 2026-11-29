@@ -46,6 +46,16 @@ export interface UsdValuation {
   sourceUpdatedAt: string;
 }
 
+export interface UsdQuote {
+  convertedMinor: number;
+  /** Unidades de la moneda de destino por cada USD. */
+  rate: string;
+  sourceUpdatedAt: string;
+  stale: boolean;
+}
+
+export type UsdQuoter = (currency: Currency, usdMinor: number) => UsdQuote;
+
 const olderThan = (rate: ExchangeRate, ms: number) => Date.now() - Date.parse(rate.fetchedAt) > ms;
 
 const safeMinor = (minor: bigint): number => {
@@ -99,6 +109,26 @@ export class ExchangeRatesService {
       usdMinor: safeMinor(convertMinor(amountMinor, source.rate, USD_RATE)),
       unitsPerUsd: source.rate,
       sourceUpdatedAt: source.sourceUpdatedAt,
+    };
+  }
+
+  /**
+   * Cotizador desde USD para entregar retiros (007), con una sola lectura de las
+   * monedas pedidas. USD a USD no depende de que haya tasas.
+   */
+  async usdQuoter(currencies: readonly Currency[]): Promise<UsdQuoter> {
+    const foreign = [...new Set(currencies)].filter((currency) => currency !== 'USD');
+    const rates = foreign.length ? await this.currentRates(foreign) : [];
+
+    return (currency, usdMinor) => {
+      if (currency === 'USD') {
+        const sourceUpdatedAt = new Date().toISOString();
+        return { convertedMinor: usdMinor, rate: USD_RATE, sourceUpdatedAt, stale: false };
+      }
+      // El llamador solo cotiza las monedas que pidió.
+      const { rate, sourceUpdatedAt, stale } = rates.find(({ quote }) => quote === currency)!;
+      const convertedMinor = safeMinor(convertMinor(usdMinor, USD_RATE, rate));
+      return { convertedMinor, rate, sourceUpdatedAt, stale };
     };
   }
 

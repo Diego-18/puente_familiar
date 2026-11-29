@@ -46,5 +46,5 @@ export function setup() {
     return result.contribution;
   };
 
-  return { funds, ledger, service, fetchLatest, fundId, addMember, contribute };
+  return { funds, ledger, rates, service, fetchLatest, fundId, addMember, contribute };
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { FundStore } from '../funds/funds.repository';
+import { InMemoryWithdrawalRepository } from '../withdrawals/in-memory-withdrawals.repository';
 import {
   type LedgerRepositories,
   type LedgerRepository,
@@ -9,6 +10,7 @@ import type { ContributionLines, LedgerEntry } from './ledger.types';
 
 export class InMemoryLedgerStore implements LedgerStore {
   private readonly entries: LedgerEntry[] = [];
+  readonly withdrawals = new InMemoryWithdrawalRepository();
 
   /** Reutiliza la transacción de fondos, que ya serializa y revierte. */
   constructor(private readonly funds: FundStore) {}
@@ -33,7 +35,9 @@ export class InMemoryLedgerStore implements LedgerStore {
     findContribution: async (fundId, contributionId) =>
       this.lines(this.contributions(fundId).find((entry) => entry.referenceId === contributionId)),
     findByIdempotencyKey: async (fundId, key) =>
-      this.lines(this.contributions(fundId).find((entry) => entry.idempotencyKey === key)),
+      this.lines(
+        this.entries.find((entry) => entry.fundId === fundId && entry.idempotencyKey === key),
+      ),
     listContributions: async (fundId, { page, limit, contributorId }) => {
       const found = this.contributions(fundId)
         .filter((entry) => !contributorId || entry.actorUserId === contributorId)
@@ -56,10 +60,13 @@ export class InMemoryLedgerStore implements LedgerStore {
   transaction<T>(fundId: string, work: (repos: LedgerRepositories) => Promise<T>): Promise<T> {
     return this.funds.transaction(fundId, async ({ members, audit }) => {
       const written = this.entries.length;
+      const restoreWithdrawals = this.withdrawals.snapshot();
       try {
-        return await work({ ledger: this.ledger, members, audit });
+        const { ledger, withdrawals } = this;
+        return await work({ ledger, withdrawals, members, audit });
       } catch (error) {
         this.entries.length = written;
+        restoreWithdrawals();
         throw error;
       }
     });

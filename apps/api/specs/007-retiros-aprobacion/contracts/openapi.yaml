@@ -129,6 +129,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
 components:
   securitySchemes:
@@ -178,6 +179,7 @@ components:
         usdAmountMinor:
           type: integer
           minimum: 1
+          maximum: 999999999999
           description: Monto a reservar en USD, en centavos.
         deliveryCurrency: { $ref: '#/components/schemas/Currency' }
 
@@ -198,7 +200,8 @@ components:
 
     Withdrawal:
       type: object
-      required: [id, fundId, beneficiaryId, usdAmountMinor, deliveryCurrency, status, simulated, createdAt]
+      required:
+        [id, fundId, beneficiaryId, usdAmountMinor, deliveryCurrency, status, simulated, createdAt]
       properties:
         id: { type: string, format: uuid }
         fundId: { type: string, format: uuid }
@@ -229,13 +232,21 @@ components:
 
     Estimate:
       type: object
-      required: [deliveryAmountMinor, rate, sourceUpdatedAt, stale, estimated]
+      required: [deliveryAmountMinor, rate, sourceUpdatedAt, stale, estimated, attribution]
       properties:
         deliveryAmountMinor: { type: integer }
         rate: { type: string }
         sourceUpdatedAt: { type: string, format: date-time }
         stale: { type: boolean }
         estimated: { type: boolean, const: true }
+        attribution: { $ref: '#/components/schemas/Attribution' }
+
+    Attribution:
+      type: object
+      required: [text, url]
+      properties:
+        text: { type: string, example: Rates By Exchange Rate API }
+        url: { type: string, format: uri }
 
     WithdrawalPage:
       type: object
