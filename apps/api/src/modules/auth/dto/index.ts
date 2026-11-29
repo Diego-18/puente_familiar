@@ -1,10 +1,11 @@
-import { ApiProperty, PickType } from '@nestjs/swagger';
+import { ApiProperty, IntersectionType, PickType } from '@nestjs/swagger';
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 import { CreateUserDto } from '../../users/dto/create-user.dto';
+import { DocumentDto } from '../../users/dto/document.dto';
 import { UserResponseDto } from '../../users/dto/user-response.dto';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../password.constants';
 
-export class RegisterDto extends PickType(CreateUserDto, ['email', 'name']) {
+export class AccountDto extends PickType(CreateUserDto, ['email', 'name']) {
   // Sin recorte ni reglas de composición: la contraseña se usa tal cual se envía.
   @ApiProperty({
     minLength: PASSWORD_MIN_LENGTH,
@@ -18,6 +19,9 @@ export class RegisterDto extends PickType(CreateUserDto, ['email', 'name']) {
   @MaxLength(PASSWORD_MAX_LENGTH)
   password!: string;
 }
+
+/** El registro abierto exige documento; el administrador inicial no (009, FR-011). */
+export class RegisterDto extends IntersectionType(AccountDto, DocumentDto) {}
 
 export class LoginDto {
   @ApiProperty({ example: 'ana@example.com', maxLength: 254 })

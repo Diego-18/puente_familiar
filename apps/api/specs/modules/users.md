@@ -26,6 +26,7 @@ Prefijo global `/api/v1`. Los endpoints de salud viven fuera del prefijo
 | `PUT` | `/users/:id` | `200` reemplazo completo | `400`, `404`, `409`, `422` |
 | `PATCH` | `/users/:id` | `200` actualización parcial | `400`, `404`, `409`, `422` cuerpo vacío |
 | `DELETE` | `/users/:id` | `204` sin cuerpo | `400`, `404` |
+| `PUT` | `/users/:userId/document` | `200` usuario | `400`, `401`, `403`, `409` en uso, `422`, `429` |
 
 ## Estructura y dependencias
 
@@ -33,10 +34,19 @@ Prefijo global `/api/v1`. Los endpoints de salud viven fuera del prefijo
 - `users.service.ts` — reglas de negocio: normalización de email, unicidad
   insensible a mayúsculas, paginación, `404`/`409`.
 - `users.repository.ts` — puerto `USER_REPOSITORY` e `InMemoryUserRepository`.
-  La persistencia es en memoria **por diseño**; sustituir el proveedor no debe
-  obligar a cambiar controlador ni servicio.
+  Con `DATABASE_URL` se usa `PrismaUserRepository` (`003`); sustituir el proveedor
+  no obliga a cambiar controlador ni servicio.
 - `dto/` — request con `class-validator` y response explícita
   (`UserResponseDto`, `UserListResponseDto`); nunca se devuelve la entidad cruda.
+
+## Documento de identidad (`009`)
+
+- `user-document.controller.ts` y `user-document.service.ts`: solo la persona
+  titular registra o corrige su documento; no requiere rol `admin`.
+- Catálogo y formatos en `common/documents/`. Las respuestas solo muestran los
+  últimos cuatro caracteres.
+- `DocumentUsagePort` responde hoy siempre `false`; `004` aporta el adaptador real.
+- Los formatos por país deben confirmarse con la fuente oficial antes de producción.
 
 ## Reglas vigentes
 
@@ -54,6 +64,6 @@ Prefijo global `/api/v1`. Los endpoints de salud viven fuera del prefijo
 - El contrato OpenAPI aún no declara la respuesta `413` (cuerpo demasiado grande).
 - El validador de cuerpo vacío de PATCH es un `ClassDecorator` propio con
   `registerDecorator`, porque `@Validate` de `class-validator` es de propiedad.
-- Desde [`002-auth`](./auth.md), todos los endpoints exigen sesión de `admin`
-  (`401` sin sesión, `403` con otro rol).
+- Desde [`002-auth`](./auth.md), el CRUD exige sesión de `admin` (`401` sin
+  sesión, `403` con otro rol). El documento propio es la excepción.
 - Los usuarios creados aquí no tienen contraseña y no pueden iniciar sesión.

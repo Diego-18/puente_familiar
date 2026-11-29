@@ -1,6 +1,8 @@
+import type { IdentityDocument } from '../../common/documents/document-catalog';
 import type { PrismaService } from '../../common/database/prisma.service';
 import { Prisma, type User as UserRow } from '../../generated/prisma/client';
 import {
+  DuplicateDocumentError,
   DuplicateEmailError,
   type CreateUserData,
   type FindUsersQuery,
@@ -56,15 +58,39 @@ export class PrismaUserRepository implements UserRepository {
     return row && this.toUser(row);
   }
 
-  async create(data: CreateUserData): Promise<User> {
+  async create({ document, ...data }: CreateUserData): Promise<User> {
     const now = new Date();
     try {
       const row = await this.prisma.user.create({
-        data: { ...data, createdAt: now, updatedAt: now },
+        data: {
+          ...data,
+          ...(document && { ...document, documentRegisteredAt: now }),
+          createdAt: now,
+          updatedAt: now,
+        },
       });
       return this.toUser(row);
     } catch (error) {
-      throw this.hasCode(error, UNIQUE_VIOLATION) ? new DuplicateEmailError() : error;
+      if (!this.hasCode(error, UNIQUE_VIOLATION)) throw error;
+      // Hay dos restricciones únicas; se consulta cuál chocó en vez de depender
+      // de los metadatos del adaptador.
+      throw document && (await this.documentExists(document))
+        ? new DuplicateDocumentError()
+        : new DuplicateEmailError();
+    }
+  }
+
+  async setDocument(id: string, document: IdentityDocument): Promise<User | null> {
+    const now = new Date();
+    try {
+      const row = await this.prisma.user.update({
+        where: { id },
+        data: { ...document, documentRegisteredAt: now, updatedAt: now },
+      });
+      return this.toUser(row);
+    } catch (error) {
+      if (this.hasCode(error, RECORD_NOT_FOUND)) return null;
+      throw this.hasCode(error, UNIQUE_VIOLATION) ? new DuplicateDocumentError() : error;
     }
   }
 
@@ -95,7 +121,25 @@ export class PrismaUserRepository implements UserRepository {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
   }
 
-  private toUser({ createdAt, updatedAt, ...row }: UserRow): User {
-    return { ...row, createdAt: createdAt.toISOString(), updatedAt: updatedAt.toISOString() };
+  private async documentExists(document: IdentityDocument): Promise<boolean> {
+    return (await this.prisma.user.count({ where: { ...document } })) > 0;
+  }
+
+  private toUser(row: UserRow): User {
+    const { id, email, name, role, createdAt, updatedAt } = row;
+    const { country, documentType, documentNumber } = row;
+    return {
+      id,
+      email,
+      name,
+      role,
+      createdAt: createdAt.toISOString(),
+      updatedAt: updatedAt.toISOString(),
+      // La restricción de la tabla garantiza que van las tres o ninguna.
+      document:
+        country && documentType && documentNumber
+          ? ({ country, documentType, documentNumber } as IdentityDocument)
+          : null,
+    };
   }
 }

@@ -25,9 +25,17 @@ model User {
   createdAt DateTime @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
 
+  /// Documento de identidad: las cuatro columnas son todas nulas o todas
+  /// informadas (restricción `users_document_all_or_none` en la migración).
+  country              String?   @db.Char(2)
+  documentType         String?   @map("document_type") @db.VarChar(8)
+  documentNumber       String?   @map("document_number") @db.VarChar(32)
+  documentRegisteredAt DateTime? @map("document_registered_at") @db.Timestamptz(3)
+
   credential Credential?
   sessions   Session[]
 
+  @@unique([country, documentType, documentNumber])
   @@map("users")
 }
 

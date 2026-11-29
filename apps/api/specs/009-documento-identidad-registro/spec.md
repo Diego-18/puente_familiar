@@ -1,6 +1,6 @@
 # Especificación: Documento de identidad en el registro de cuentas
 
-**ID de feature**: `009-documento-identidad-registro` · **Estado**: `tasked` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `auth`, `users`, `common` (validación y enmascarado)
+**ID de feature**: `009-documento-identidad-registro` · **Estado**: `implemented` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `auth`, `users`, `common` (validación y enmascarado)
 
 ## Contexto
 
@@ -54,7 +54,7 @@ de un fondo.
 - **FR-002**: El tipo de documento DEBE ser uno de los admitidos para el país elegido. El catálogo inicial es: Colombia (cédula de ciudadanía, cédula de extranjería, pasaporte), Argentina (DNI, pasaporte), México (CURP, pasaporte), Brasil (CPF, pasaporte), Venezuela (cédula de identidad, pasaporte). El catálogo completo y su formato se fijan en `plan.md`.
 - **FR-003**: El número DEBE validarse contra el formato del tipo elegido. Los espacios, puntos y guiones se normalizan antes de validar y de guardar.
 - **FR-004**: La combinación país + tipo + número DEBE ser única. Dos cuentas no pueden compartir un mismo documento.
-- **FR-005**: Si el documento ya está registrado, el registro DEBE rechazarse con un mensaje genérico ("no se pudo completar el registro") que no revele si el documento existe ni a quién pertenece. El mismo mensaje se usa para cualquier rechazo por documento, para que el resultado no permita enumerar documentos.
+- **FR-005**: Si el documento ya está registrado, el registro DEBE rechazarse con un mensaje genérico ("no se pudo completar el registro") que no revele si el documento existe ni a quién pertenece. El tipo o formato inválido sí explica el motivo (ver "Decisiones cerradas").
 - **FR-006**: Una cuenta sin documento DEBE poder iniciar sesión y usar la aplicación, pero NO DEBE poder ser invitada a un fondo ni aceptar invitaciones.
 - **FR-007**: El titular DEBE poder registrar su documento desde su perfil si su cuenta no tiene uno. Una vez registrado, DEBE poder corregirlo solo si el documento no está en uso: ni como membresía activa de un fondo ni como invitación pendiente (`004`). Si lo está, la corrección se rechaza.
 - **FR-008**: Las respuestas de la API DEBEN mostrar el documento enmascarado (solo los últimos cuatro caracteres), salvo a la propia persona titular.
@@ -83,6 +83,9 @@ Se modifica `POST /api/v1/registrations`: se añaden `country`, `documentType` y
 - **Documento duplicado.** Mensaje genérico, sin revelar si el documento existe (FR-005). Confirmado por el usuario (2026-11-28).
 - **Alta por administrador sin documento.** Se permite; la cuenta queda marcada "sin documento" (FR-011). Confirmado por el usuario (2026-11-28).
 - **Documentos de otros países.** El catálogo inicial cubre los países de la hackathon. Agregar un país nuevo es un cambio de catálogo, no de código.
+
+- **Motivo del rechazo.** Un tipo no admitido para el país o un número con formato inválido se rechaza explicando el motivo, sin repetir el número. El mensaje genérico se reserva para el documento ya registrado. Confirmado por el usuario (2026-11-28).
+- **Sesión tras el registro.** `POST /registrations` sigue devolviendo la cuenta; la persona queda con la sesión abierta porque el cliente la abre con `POST /sessions`, como en `002-auth`. Confirmado por el usuario (2026-11-28).
 
 ## Criterios de éxito
 

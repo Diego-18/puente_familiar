@@ -1,12 +1,15 @@
 openapi: 3.1.0
 info:
   title: Documento de identidad en el registro — cambios de contrato
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Cambios sobre el contrato de 002-auth y 001-users-crud. Solo se listan las operaciones
     afectadas. Convenciones: /api/v1, errores RFC 7807, documento enmascarado en respuestas.
 servers:
   - url: /api/v1
+
+security:
+  - bearerAuth: []
 
 paths:
   /registrations:
@@ -14,6 +17,7 @@ paths:
       tags: [Auth]
       summary: Registro de cuenta con documento de identidad (FR-001)
       operationId: registerAccount
+      security: []
       requestBody:
         required: true
         content:
@@ -21,13 +25,13 @@ paths:
             schema: { $ref: '#/components/schemas/RegisterAccount' }
       responses:
         '201':
-          description: Cuenta creada y sesión abierta
+          description: Cuenta creada; la sesión se abre con POST /sessions (sin cambios respecto a 002-auth)
           headers:
             Location:
               schema: { type: string, format: uri-reference }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AccountSession' }
+              schema: { $ref: '#/components/schemas/User' }
         '409':
           description: Correo ya registrado (sin cambios respecto a 002-auth)
           content:
@@ -35,8 +39,14 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
           description: |
-            Error de validación de campos, o documento no admitido. Ante un documento
-            duplicado la respuesta es genérica: no indica si el documento existe (FR-005).
+            Error de validación de campos, incluido el tipo no admitido para el país o un
+            número con formato inválido (errors[] explica el motivo sin repetir el valor).
+            Ante un documento duplicado la respuesta es genérica, sin errors[] (FR-005).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429':
+          description: Límite de peticiones superado (002-auth, FR-010)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -62,7 +72,7 @@ paths:
           description: Documento registrado; número enmascarado
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AccountProfile' }
+              schema: { $ref: '#/components/schemas/User' }
         '400':
           description: UUID malformado
           content:
@@ -88,8 +98,15 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '429':
+          description: Límite de peticiones superado
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
 components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
   schemas:
     Country:
       type: string
@@ -110,7 +127,7 @@ components:
       additionalProperties: false
       required: [name, email, password, country, documentType, documentNumber]
       properties:
-        name: { type: string, minLength: 1, maxLength: 120 }
+        name: { type: string, minLength: 2, maxLength: 100 }
         email: { type: string, format: email, maxLength: 254 }
         password: { type: string, minLength: 8, maxLength: 128 }
         country: { $ref: '#/components/schemas/Country' }
@@ -123,24 +140,25 @@ components:
         country: { $ref: '#/components/schemas/Country' }
         documentType: { $ref: '#/components/schemas/DocumentType' }
         maskedNumber: { type: string, example: '****4821' }
-    AccountProfile:
+    User:
+      description: |
+        Representación de la cuenta en todas las respuestas: POST /registrations,
+        PUT /users/{userId}/document, /sessions y /users. Sustituye al esquema User de
+        001-users-crud y 002-auth añadiendo `document`.
       type: object
-      required: [id, name, email, role, document]
+      additionalProperties: false
+      required: [id, email, name, role, createdAt, updatedAt, document]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string }
         email: { type: string, format: email }
+        name: { type: string }
         role: { type: string, enum: [admin, member] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
         document:
           oneOf:
             - $ref: '#/components/schemas/MaskedDocument'
             - type: 'null'
-    AccountSession:
-      type: object
-      required: [token, account]
-      properties:
-        token: { type: string }
-        account: { $ref: '#/components/schemas/AccountProfile' }
     Problem:
       type: object
       required: [type, title, status]

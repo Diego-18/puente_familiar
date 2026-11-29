@@ -23,24 +23,27 @@
 - **D1. Catálogo de tipos por país** en `common/documents/document-catalog.ts`: CO (CC, CE, PASSPORT), AR (DNI, PASSPORT), MX (CURP, PASSPORT), BR (CPF, PASSPORT), VE (CI, PASSPORT). Alternativa rechazada: texto libre, que impide validar.
 - **D2. Validación de formato** por tipo: CURP (18 caracteres alfanuméricos) y CPF (11 dígitos) por longitud y patrón; los demás tipos, por dígitos o alfanumérico y rango de longitud. Certeza ≥ 80 % en la estructura general. **Los rangos exactos de cada país se confirman con la fuente oficial antes de producción** (riesgo R4).
 - **D3. Normalización** antes de validar y de guardar: mayúsculas, sin espacios, puntos ni guiones. Alternativa rechazada: guardar el valor tal como se escribió, que permitiría duplicados con formato distinto.
-- **D4. Duplicado en registro**: `422` con mensaje genérico "no se pudo completar el registro", sin campo ni valor (decisión confirmada por el usuario).
+- **D4. Duplicado en registro y en documento propio**: `422` con mensaje genérico "no se pudo completar el registro", sin campo ni valor (decisión confirmada por el usuario). Tipo o formato inválido: `422` con `errors[]` que explica el motivo sin repetir el valor (confirmado, 2026-11-28).
 - **D5. Unicidad en base de datos**: índice único sobre `(country, document_type, document_number)`; los nulos no chocan en PostgreSQL. La comprobación previa en la aplicación no basta por la concurrencia (NFR-002).
-- **D6. Registro atómico**: usuario, credencial y documento en una sola transacción, con reversión si falla (FR-010; ya existe para el correo en `003`).
+- **D6. Registro atómico**: el documento son columnas de la fila del usuario, así que se guarda en la misma inserción. Si falla la credencial, el alta se compensa borrando la cuenta (mecanismo de `003`, FR-010). No es una transacción que abarque ambos repositorios: si además fallara el borrado (base caída), quedaría una cuenta sin credencial.
 - **D7. Corrección del documento** (FR-007): solo si el documento no está en uso. El chequeo se consulta a través del puerto `DocumentUsagePort`. Esta feature implementa el puerto con respuesta `false`; `004` aporta el adaptador real (tarea T033 de `004`).
 - **D8. Cuentas existentes**: columnas nulas; no se migran datos.
 - **D9. Alta por administrador** (`POST /users`) sin documento: decisión confirmada; la cuenta queda sin documento.
+- **D10. Representación**: todas las respuestas de usuario añaden `document` (enmascarado o `null`), también para su titular; la web `003` lo usa para avisar a las cuentas sin documento.
+- **D11. Límite de peticiones**: `PUT /users/{userId}/document` usa el mismo límite que el registro, porque también permite probar documentos.
 
 ## Modelo de datos
 
-Tabla `users` (Prisma `User`), tres columnas nuevas:
+Tabla `users` (Prisma `User`), cuatro columnas nuevas:
 
 | Campo | Tipo | Nulo | Restricción |
 | --- | --- | --- | --- |
 | `country` | `char(2)` | sí | ISO 3166-1 alfa-2 del catálogo |
 | `document_type` | `varchar(8)` | sí | del catálogo del país |
 | `document_number` | `varchar(32)` | sí | normalizado |
+| `document_registered_at` | `timestamptz(3)` | sí | fecha de registro del documento (spec, Entidades) |
 
-- `CHECK`: las tres columnas son todas nulas o todas informadas.
+- `CHECK`: las cuatro columnas son todas nulas o todas informadas.
 - Índice único: `(country, document_type, document_number)`.
 
 ## Contratos
@@ -51,7 +54,7 @@ Tabla `users` (Prisma `User`), tres columnas nuevas:
 ## Impacto en módulos existentes
 
 - `auth`: el contrato de registro cambia (campos nuevos obligatorios). Los clientes de `001-auth-ui` deben enviar el documento: se cubre en la spec web `003` (pendiente).
-- `users`: `POST /users` acepta documento opcional. El CRUD sigue siendo solo para administradores.
+- `users`: `POST /users` no pide ni acepta documento (FR-011). El CRUD sigue siendo solo para administradores.
 - `004`: consume `DocumentUsagePort` para resolver invitaciones.
 
 ## Riesgos
@@ -81,6 +84,9 @@ apps/api/
         ├── auth/auth.service.ts                 # alta transaccional
         ├── users/user-document.controller.ts    # PUT /users/:userId/document
         ├── users/document-usage.port.ts         # DocumentUsagePort (D7)
+        ├── users/identity-document.ts           # normalizar, validar y rechazo genérico
+        ├── users/user-document.service.ts       # reglas del documento propio (FR-007)
+        ├── users/dto/document.dto.ts            # entrada y documento enmascarado
         └── users/__tests__/                     # pruebas
 ```
 
@@ -96,6 +102,13 @@ apps/api/
 | Violación | Por qué se necesita | Alternativa rechazada | Validada por |
 | --- | --- | --- | --- |
 | Ninguna | — | — | — |
+
+## Resultado de la verificación (2026-11-28)
+
+- `npm run test:all` en verde: 58 pruebas unitarias y 43 E2E, con tipos, lint y build.
+- El adaptador `PrismaUserRepository` no tiene pruebas automatizadas (NFR-003: sin infraestructura externa) y no se ejecutó contra la base; solo se verificó la migración.
+- SC-003 (una cuenta sin documento no puede ser invitada) se cumple en `004`, que es quien resuelve invitaciones.
+- La web actual no envía los campos nuevos: su registro responde `422` hasta implementar la web `003` (R5).
 
 ## Verificación
 
