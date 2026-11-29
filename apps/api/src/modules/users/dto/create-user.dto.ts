@@ -1,0 +1,21 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { USER_ROLES, type UserRole } from '../users.repository';
+
+export class CreateUserDto {
+  @ApiProperty({ example: 'ana@example.com', maxLength: 254 })
+  @IsEmail({}, { message: 'Debe ser un correo electrónico válido' })
+  @MaxLength(254)
+  email!: string;
+
+  @ApiProperty({ example: 'Ana López', minLength: 2, maxLength: 100 })
+  @IsString()
+  @MinLength(2, { message: 'Debe tener al menos 2 caracteres' })
+  @MaxLength(100)
+  name!: string;
+
+  @ApiPropertyOptional({ enum: USER_ROLES, default: 'member' })
+  @IsOptional()
+  @IsIn(USER_ROLES)
+  role?: UserRole;
+}
