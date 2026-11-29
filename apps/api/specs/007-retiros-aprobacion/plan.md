@@ -28,6 +28,22 @@
 - **D6. Idempotencia** (R5): creación y desembolso exigen `Idempotency-Key`.
 - **D7. Concurrencia**: la reserva se crea bajo bloqueo de fila del fondo (`SELECT … FOR UPDATE`), así dos solicitudes simultáneas no superan el saldo (NFR-001).
 
+### Decisiones tomadas al implementar (certeza ≥ 80 %, §VI)
+
+- **D8. Anulación de aportes** (nota de `006` para esta feature): anular un aporte responde `409` si supera el saldo disponible, para no dejarlo en negativo (SC-002).
+- **D9. Unidad de trabajo**: el puerto de retiros se accede por `LedgerStore`; libro mayor, reservas, membresía y auditoría se confirman juntos bajo el bloqueo del fondo.
+- **D10. Quién hace qué**: solicita quien tiene `canRequestWithdrawal`; aprueba, rechaza y desembolsa quien tiene `canApproveWithdrawal`; cancela solo la beneficiaria. El administrador puede rechazar la suya, no aprobarla ni desembolsarla (D5). Quien no puede ver una solicitud recibe `404` (FR-008).
+- **D11. Estimación**: se calcula al responder y solo mientras está `pending`; no se guarda. Sin tasas, las consultas devuelven `estimate: null` y el alta y la aprobación responden `503`.
+- **D12. Entrega en USD**: tasa `1.00000000` y `rate_as_of` nulo; no depende de la fuente de tasas.
+- **D13. Idempotencia del desembolso**: la clave se guarda en la línea `DEBIT` del libro mayor, única por fondo. Una clave usada en otro movimiento responde `409`.
+- **D14. Revisión del contrato (T001)**: se añadieron el `422` de los desembolsos (cabecera ausente, D6), el texto de atribución de la fuente en la estimación (`005`, FR-007) y el monto máximo del alta, el mismo de `006`.
+- **D15. Fechas**: `requested_at` es obligatoria. Rechazo y cancelación quedan fechados en `audit_events`.
+
+### Pendiente de decisión de negocio
+
+- La spec no dice qué pasa si se retira del fondo a un beneficiario con una solicitud `pending` o `approved`. Hoy la reserva se mantiene y quien aprueba puede decidirla o desembolsarla.
+- Una solicitud `approved` no tiene salida distinta del desembolso (D4): su reserva no se puede liberar.
+
 ## Modelo de datos
 
 Tabla `withdrawals`:

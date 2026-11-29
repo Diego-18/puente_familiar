@@ -1,6 +1,6 @@
 import type { Currency } from '../exchange-rates/exchange-rates.types';
 
-/** Línea del libro mayor. `007` añade la referencia `withdrawal`. */
+/** Línea del libro mayor. */
 export interface LedgerEntry {
   id: string;
   fundId: string;
@@ -12,8 +12,11 @@ export interface LedgerEntry {
   rateApplied: string | null;
   rateAsOf: string | null;
   source: 'SIMULATED';
-  referenceType: 'contribution' | 'reversal';
-  /** El aporte: su propia línea y su anulación comparten este identificador. */
+  referenceType: 'contribution' | 'reversal' | 'withdrawal';
+  /**
+   * El aporte o el retiro que originó la línea. Un aporte y su anulación comparten
+   * este identificador.
+   */
   referenceId: string;
   actorUserId: string;
   idempotencyKey: string | null;

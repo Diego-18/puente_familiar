@@ -1,6 +1,6 @@
 # Especificación: Solicitudes de retiro, aprobación y desembolso simulado
 
-**ID de feature**: `007-retiros-aprobacion` · **Estado**: `tasked` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `withdrawals` (nuevo), `funds`, `contributions`, `exchange-rates`
+**ID de feature**: `007-retiros-aprobacion` · **Estado**: `implemented` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `withdrawals` (nuevo), `funds`, `contributions`, `exchange-rates`
 
 ## Contexto
 
@@ -70,7 +70,7 @@ Se define en `plan.md` y `contracts/openapi.yaml`.
 
 ## Decisiones abiertas
 
-- **Tasa al crear vs. al aprobar.** Propongo que la tasa final sea la de aprobación, para que el monto que recibe Andrea sea el del momento en que se decide. **Confirmar con el usuario.**
+- **Tasa al crear vs. al aprobar.** Propongo que la tasa final sea la de aprobación, para que el monto que recibe Andrea sea el del momento en que se decide. Resuelta por el agente con certeza ≥ 80 % (`plan.md`, D1) e implementada; **pendiente de confirmación del usuario.**
 
 ## Criterios de éxito
 

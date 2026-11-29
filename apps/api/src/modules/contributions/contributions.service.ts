@@ -13,6 +13,7 @@ import { requireActiveMember } from '../funds/funds.membership';
 import { FUND_STORE, type FundStore } from '../funds/funds.repository';
 import type { Paged } from '../funds/funds.service';
 import type { FundMember, PageQuery } from '../funds/funds.types';
+import { availableUsdMinor } from './available-balance';
 import { LEDGER_STORE, type LedgerRepositories, type LedgerStore } from './ledger.repository';
 import type { ContributionLines, LedgerEntry } from './ledger.types';
 
@@ -20,6 +21,8 @@ const CONTRIBUTION_NOT_FOUND = 'No existe un aporte con el id indicado';
 const NOT_ALLOWED = 'No tiene permiso para esta operación';
 const KEY_REUSED = 'La clave de idempotencia ya se usó con otro aporte';
 const ALREADY_REVERSED = 'El aporte ya está anulado';
+const FUNDS_COMMITTED =
+  'El saldo disponible no cubre la anulación: hay retiros reservados o desembolsados';
 
 export interface NewContribution {
   amountMinor: number;
@@ -104,6 +107,7 @@ export class ContributionsService {
     const replay = (lines: ContributionLines) => {
       const { entry } = lines;
       const same =
+        entry.referenceType === 'contribution' &&
         entry.actorUserId === userId &&
         entry.amountMinor === amountMinor &&
         entry.currency === currency &&
@@ -176,6 +180,10 @@ export class ContributionsService {
       if (!found) throw new NotFoundException(CONTRIBUTION_NOT_FOUND);
       this.ensureOwner(member, found.entry);
       if (found.reversal) throw new ConflictException(ALREADY_REVERSED);
+      // Anular no puede dejar en negativo lo que ya está comprometido (007, SC-002).
+      if (found.entry.usdAmountMinor > (await availableUsdMinor(repos, fundId))) {
+        throw new ConflictException(FUNDS_COMMITTED);
+      }
 
       // Sin el `id`: la contraentrada es una línea nueva.
       const original: Omit<LedgerEntry, 'id'> & { id?: string } = { ...found.entry };

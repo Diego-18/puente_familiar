@@ -41,6 +41,9 @@ model User {
   auditEvents     AuditEvent[]
   ledgerEntries   LedgerEntry[]
 
+  withdrawalsRequested Withdrawal[] @relation("withdrawalBeneficiary")
+  withdrawalsDecided   Withdrawal[] @relation("withdrawalDecider")
+
   @@unique([country, documentType, documentNumber])
   @@map("users")
 }
@@ -79,6 +82,7 @@ model Fund {
   invitations   FundInvitation[]
   auditEvents   AuditEvent[]
   ledgerEntries LedgerEntry[]
+  withdrawals   Withdrawal[]
 
   @@index([createdBy])
   @@map("funds")
@@ -189,4 +193,36 @@ model LedgerEntry {
   @@index([fundId, referenceType, createdAt])
   @@index([actorUserId])
   @@map("ledger_entries")
+}
+
+/// Solicitudes de retiro (007). Una solicitud `pending` o `approved` reserva su
+/// monto. Los `CHECK` viven en la migración.
+model Withdrawal {
+  id                  String    @id @default(uuid()) @db.Uuid
+  fundId              String    @map("fund_id") @db.Uuid
+  beneficiaryId       String    @map("beneficiary_user_id") @db.Uuid
+  usdAmountMinor      BigInt    @map("usd_amount_minor")
+  deliveryCurrency    String    @map("delivery_currency") @db.Char(3)
+  deliveryAmountMinor BigInt?   @map("delivery_amount_minor")
+  rateApplied         Decimal?  @map("rate_applied") @db.Decimal(18, 8)
+  rateAsOf            DateTime? @map("rate_as_of") @db.Timestamptz(3)
+  status              String
+  rejectionReason     String?   @map("rejection_reason") @db.VarChar(280)
+  simulated           Boolean   @default(false)
+  idempotencyKey      String    @map("idempotency_key") @db.Uuid
+  createdAt           DateTime  @map("requested_at") @db.Timestamptz(3)
+  approvedAt          DateTime? @map("approved_at") @db.Timestamptz(3)
+  disbursedAt         DateTime? @map("disbursed_at") @db.Timestamptz(3)
+  decidedBy           String?   @map("decided_by_user_id") @db.Uuid
+
+  fund        Fund  @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  beneficiary User  @relation("withdrawalBeneficiary", fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  decider     User? @relation("withdrawalDecider", fields: [decidedBy], references: [id], onDelete: Restrict)
+
+  @@unique([fundId, idempotencyKey])
+  @@index([fundId, status])
+  @@index([fundId, createdAt])
+  @@index([beneficiaryId])
+  @@index([decidedBy])
+  @@map("withdrawals")
 }

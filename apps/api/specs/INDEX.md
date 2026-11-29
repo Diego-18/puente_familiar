@@ -12,7 +12,7 @@ Ver [`README.md`](README.md) para el flujo y los estados.
 | `004-fondos-roles` | 2026-11-28 | `fondos-roles` | Fondos familiares, invitaciones, integrantes y roles por fondo (FR-001…FR-011) | `implemented` |
 | `005-tasas-cambio` | 2026-11-28 | `tasas-cambio` | Tasas de referencia diarias (open.er-api.com) para USD, EUR, COP, ARS, MXN y BRL (FR-001…FR-008) | `implemented` |
 | `006-aportes-saldos` | 2026-11-28 | `aportes-saldos` | Aportes internacionales, saldo contable y saldo de referencia (FR-001…FR-007) | `implemented` |
-| `007-retiros-aprobacion` | 2026-11-28 | `retiros-aprobacion` | Solicitud, reserva, aprobación y desembolso simulado de retiros (FR-001…FR-009) | `tasked` |
+| `007-retiros-aprobacion` | 2026-11-28 | `retiros-aprobacion` | Solicitud, reserva, aprobación y desembolso simulado de retiros (FR-001…FR-009) | `implemented` |
 | `008-historial-notificaciones` | 2026-11-28 | `historial-notificaciones` | Historial de movimientos de solo lectura y avisos dentro de la aplicación (FR-001…FR-007) | `tasked` |
 | `009-documento-identidad-registro` | 2026-11-28 | `documento-identidad-registro` | Documento de identidad (país, tipo y número) en el registro y en las cuentas existentes (FR-001…FR-011) | `implemented` |
 
