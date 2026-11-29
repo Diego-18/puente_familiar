@@ -32,6 +32,7 @@ no se recalculó.
 | ID | Estado |
 |---|---|
 | R-01 | Corregido en la API con `002-auth`: sesiones y `/users` solo para `admin` |
+| R-03 | Web recreada con Nuxt 4: compila y los flujos de cuenta se probaron en navegador. Sin pruebas automatizadas; 8 avisos moderados en `npm audit` |
 | R-04 | Corregido: `null` responde 422. `role` requirió además cambiar `@IsOptional()` |
 | R-15 | Corregido: nombre en blanco responde 422 |
 | R-16 | Corregido: responde 413. Falta declararlo en el contrato OpenAPI |

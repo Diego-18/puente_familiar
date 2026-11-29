@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 1rem;
+}
+
+.card {
+  max-width: 24rem;
+  margin: 3rem auto;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* 16px evita el zoom automático al enfocar un campo en móvil. */
+input,
+button {
+  font-size: 1rem;
+  padding: 0.65rem;
+}
+
+button {
+  margin-top: 0.75rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: progress;
+}
+
+.errors {
+  color: light-dark(#a4000f, #ff9a9f);
+  padding-left: 1.25rem;
+}
+
+dd {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}

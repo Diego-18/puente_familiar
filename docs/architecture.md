@@ -10,7 +10,7 @@ en [`project-structure.md`](project-structure.md); las reglas no negociables en
 
 ## 1. Resumen ejecutivo
 
-El monorepo tiene una API REST (NestJS 11) y un frontend Nuxt 3 sobre
+El monorepo tiene una API REST (NestJS 11) y un frontend Nuxt 4 sobre
 el que se construirá una demo de fondos familiares. Hoy existe el scaffold base:
 recurso `Users` de referencia, pipeline HTTP completo y esqueleto de Nuxt. Los
 módulos de negocio (familias, fondos, retiros, tasas, notificaciones) se
@@ -22,7 +22,7 @@ externas.
 | Capa | Tecnología |
 |---|---|
 | API | NestJS 11 + Express 5, Node ≥ 20, TypeScript 5 (`strict`, CommonJS) |
-| Web | Nuxt 3 + Vue 3 + Pinia (esqueleto mínimo) |
+| Web | Nuxt 4 + Vue 3 + Pinia (registro y sesión; ver `apps/web/specs`) |
 | Validación | `class-validator` + `class-transformer` vía `ValidationPipe` global |
 | Configuración | `@nestjs/config` + Zod (`fail-fast`) |
 | Documentación API | `@nestjs/swagger`; contrato fuente de verdad en OpenAPI por feature |

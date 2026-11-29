@@ -1,6 +1,6 @@
 # Monorepo
 
-Monorepo del proyecto: **API REST con NestJS 11** y **frontend con Nuxt 3 + Vue 3**.
+Monorepo del proyecto: **API REST con NestJS 11** y **frontend con Nuxt 4 + Vue 3**.
 Arquitectura: monolito modular, API REST, PostgreSQL con Prisma, contratos
 compartidos y Spec-Driven Development (SDD).
 

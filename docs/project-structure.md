@@ -127,7 +127,8 @@ proyecto/                            # raíz del monorepo (hoy: Reto/api)
 - El scaffold NestJS (recurso `Users`, pipeline HTTP, SDD y contrato OpenAPI)
   **ya está en `apps/api/`**: `src/`, `test/`, `specs/`, `package.json`,
   `tsconfig.json`, etc.
-- `apps/web/` contiene el esqueleto mínimo de Nuxt 3 (sin páginas de negocio).
+- `apps/web/` es un proyecto Nuxt 4 con registro y sesión. Usa la estructura de
+  Nuxt 4 (`app/`, `server/`, `shared/`), que difiere del árbol objetivo de arriba.
 - Raíz del monorepo con un `package.json` que solo delega scripts (`dev:api`,
   `dev:web`, `test:all:api`); no hay `workspaces` ni `pnpm-workspace.yaml`, por
   lo que **no hay `node_modules` en la raíz**.
