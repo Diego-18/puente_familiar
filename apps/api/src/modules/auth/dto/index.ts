@@ -36,6 +36,28 @@ export class LoginDto {
   password!: string;
 }
 
+export class UpdateProfileDto extends PickType(CreateUserDto, ['name']) {}
+
+export class ChangePasswordDto {
+  @ApiProperty({ maxLength: PASSWORD_MAX_LENGTH, writeOnly: true })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(PASSWORD_MAX_LENGTH)
+  currentPassword!: string;
+
+  @ApiProperty({
+    minLength: PASSWORD_MIN_LENGTH,
+    maxLength: PASSWORD_MAX_LENGTH,
+    writeOnly: true,
+  })
+  @IsString()
+  @MinLength(PASSWORD_MIN_LENGTH, {
+    message: `Debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`,
+  })
+  @MaxLength(PASSWORD_MAX_LENGTH)
+  newPassword!: string;
+}
+
 export class SessionResponseDto {
   @ApiProperty({ format: 'date-time' }) expiresAt!: string;
   @ApiProperty({ type: UserResponseDto }) user!: UserResponseDto;

@@ -16,5 +16,6 @@ Ver [`README.md`](README.md) para el flujo y los estados.
 | `008-historial-notificaciones` | 2026-11-28 | `historial-notificaciones` | Historial de movimientos de solo lectura y avisos dentro de la aplicación (FR-001…FR-007) | `implemented` |
 | `009-documento-identidad-registro` | 2026-11-28 | `documento-identidad-registro` | Documento de identidad (país, tipo y número) en el registro y en las cuentas existentes (FR-001…FR-011) | `implemented` |
 | `010-nombres-visibles` | 2026-11-29 | `nombres-visibles` | Nombre de cada integrante y del fondo en las invitaciones (FR-001…FR-003) | `implemented` |
+| `011-perfil-propio` | 2026-11-29 | `perfil-propio` | Cambiar el nombre y la contraseña propios (FR-001…FR-006) | `implemented` |
 
-**Próximo ID disponible: `011`.**
+**Próximo ID disponible: `012`.**
