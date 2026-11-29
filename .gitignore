@@ -31,3 +31,6 @@ Thumbs.db
 
 # Configuración local de Claude Code
 .claude/launch.json
+
+# Artefactos locales de Netlify y del plan de trabajo
+.netlify/
