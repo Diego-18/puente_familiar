@@ -34,8 +34,11 @@ const { errorMessages: openErrors, submit: open } = useSubmit(async (item: Notif
     <ul class="list">
       <li v-for="item in notifications" :key="item.id">
         <button type="button" class="notice" :class="{ unread: !item.read }" @click="open(item)">
-          <span><span v-if="!item.read" class="sr-only">Sin leer: </span>{{ item.message }}</span>
-          <span class="muted">{{ formatDate(item.createdAt) }}</span>
+          <span class="avatar" aria-hidden="true"><AppIcon :name="item.read ? 'check' : 'bell'" /></span>
+          <span class="grow">
+            <span><span v-if="!item.read" class="sr-only">Sin leer: </span>{{ item.message }}</span>
+            <span class="muted">{{ formatDate(item.createdAt) }}</span>
+          </span>
         </button>
       </li>
     </ul>

@@ -1,17 +1,25 @@
 <script setup lang="ts">
 import type { Balances, Currency } from '#shared/types/funds'
 
-defineProps<{ balances: Balances }>()
+const props = defineProps<{ balances: Balances }>()
 const currency = defineModel<Currency>('currency', { required: true })
+const total = computed(() => moneyParts(props.balances.accountingUsdMinor, 'USD'))
 </script>
 
 <template>
-  <section class="card balance" aria-labelledby="balance-title">
+  <section class="balance" aria-labelledby="balance-title">
     <h2 id="balance-title">Saldo del fondo</h2>
-    <p class="amount">{{ formatMoney(balances.accountingUsdMinor, 'USD') }}</p>
+    <p class="amount">
+      <span class="code">{{ total.code }}</span>
+      <span>{{ total.integer }}<small>{{ total.fraction }}</small></span>
+    </p>
 
     <div class="reference">
-      <label for="reference-currency">Ver aproximado en</label>
+      <p v-if="balances.reference">
+        ≈ {{ formatMoney(balances.reference.amountMinor, balances.reference.currency) }}
+      </p>
+      <p v-else>Sin tasas disponibles</p>
+      <label for="reference-currency" class="sr-only">Ver aproximado en</label>
       <select id="reference-currency" v-model="currency">
         <option v-for="code in CURRENCIES.filter((item) => item !== 'USD')" :key="code" :value="code">
           {{ code }}
@@ -19,15 +27,11 @@ const currency = defineModel<Currency>('currency', { required: true })
       </select>
     </div>
 
-    <template v-if="balances.reference">
-      <p>≈ {{ formatMoney(balances.reference.amountMinor, balances.reference.currency) }}</p>
-      <p class="muted">
-        Estimado: el fondo está en USD y esto no es dinero disponible en otra moneda.
-        Tasa del {{ formatDate(balances.reference.sourceUpdatedAt) }}<template v-if="balances.reference.stale">
-          (desactualizada)</template>.
-        <RateAttribution :attribution="balances.reference.attribution" />
-      </p>
-    </template>
-    <p v-else class="muted">Ahora no hay tasas de cambio disponibles.</p>
+    <p v-if="balances.reference" class="legal">
+      Estimado: el fondo está en USD y esto no es dinero disponible en otra moneda.
+      Tasa del {{ formatDate(balances.reference.sourceUpdatedAt) }}<template v-if="balances.reference.stale">
+        (desactualizada)</template>.
+      <RateAttribution :attribution="balances.reference.attribution" />
+    </p>
   </section>
 </template>

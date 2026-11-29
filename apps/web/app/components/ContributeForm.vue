@@ -23,8 +23,7 @@ const { pending, errorMessages, submit } = useSubmit(async () => {
 </script>
 
 <template>
-  <form class="card" method="post" @submit.prevent="submit">
-    <h2>Aportar</h2>
+  <form method="post" @submit.prevent="submit()">
     <label for="contribution-amount">Monto</label>
     <input
       id="contribution-amount" v-model="form.amount" inputmode="decimal"

@@ -32,7 +32,10 @@ const { pending, errorMessages, submit: create } = useSubmit(async () => {
 
 <template>
   <div v-if="auth.user" class="stack">
-    <h1>Hola, {{ auth.user.name }}</h1>
+    <header class="screen-title">
+      <AppAvatar :name="auth.user.name" />
+      <h1>Hola, {{ auth.user.name }}</h1>
+    </header>
 
     <section v-if="!auth.user.document" class="card highlight">
       <h2>Falta tu documento</h2>
@@ -47,8 +50,13 @@ const { pending, errorMessages, submit: create } = useSubmit(async () => {
       <FormErrors :messages="answer.errorMessages.value" />
       <ul class="list">
         <li v-for="invitation in invitations" :key="invitation.id" class="item highlight">
-          <p><strong>{{ invitation.fundName }}</strong></p>
-          <p class="muted">Para: {{ invitation.roles.map((role) => ROLE_LABELS[role]).join(', ') }}</p>
+          <p class="person">
+            <AppAvatar :name="invitation.fundName" />
+            <span class="grow">
+              <strong>{{ invitation.fundName }}</strong>
+              <span class="muted">Para: {{ invitation.roles.map((role) => ROLE_LABELS[role]).join(', ') }}</span>
+            </span>
+          </p>
           <div class="actions">
             <button
               type="button" :disabled="answer.pending.value"
@@ -70,13 +78,16 @@ const { pending, errorMessages, submit: create } = useSubmit(async () => {
     <section aria-labelledby="funds-title">
       <h2 id="funds-title">Mis fondos</h2>
       <p v-if="!loaded && !loadErrors.length" class="muted">Cargando…</p>
-      <p v-else-if="loaded && !funds.length" class="muted">
-        Todavía no estás en ningún fondo. Crea uno o pide que te inviten.
-      </p>
+      <div v-else-if="loaded && !funds.length" class="empty">
+        <p>Todavía no estás en ningún fondo.</p>
+        <p class="muted">Crea uno o pide que te inviten.</p>
+      </div>
       <ul class="list">
         <li v-for="fund in funds" :key="fund.id">
           <NuxtLink class="item link" :to="`/fondos/${fund.id}`">
-            <strong>{{ fund.name }}</strong><span aria-hidden="true">→</span>
+            <AppAvatar :name="fund.name" />
+            <strong class="grow">{{ fund.name }}</strong>
+            <AppIcon name="next" />
           </NuxtLink>
         </li>
       </ul>

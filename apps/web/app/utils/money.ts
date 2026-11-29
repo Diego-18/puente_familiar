@@ -1,15 +1,29 @@
 /** Montos en centavos (002, D4). Mismo máximo que admite la API. */
 export const MAX_AMOUNT_MINOR = 999_999_999_999
 
-export function formatMoney(minor: number, currency: string, locale?: string): string {
-  return new Intl.NumberFormat(locale, {
+const formatter = (currency: string, locale?: string) =>
+  new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     // El código evita confundir los «$» de USD, COP, ARS y MXN.
     currencyDisplay: 'code',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(minor / 100)
+  })
+
+export const formatMoney = (minor: number, currency: string, locale?: string): string =>
+  formatter(currency, locale).format(minor / 100)
+
+/** El mismo monto en piezas, para dar más peso a la parte entera (004, FR-001). */
+export function moneyParts(minor: number, currency: string, locale?: string) {
+  const parts = formatter(currency, locale).formatToParts(minor / 100)
+  const join = (...types: Intl.NumberFormatPartTypes[]) =>
+    parts.filter((part) => types.includes(part.type)).map((part) => part.value).join('')
+  return {
+    code: join('currency'),
+    integer: join('minusSign', 'integer', 'group'),
+    fraction: join('decimal', 'fraction'),
+  }
 }
 
 /**

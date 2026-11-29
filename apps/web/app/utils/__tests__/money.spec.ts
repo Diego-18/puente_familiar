@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoney, parseAmount } from '../money'
+import { formatMoney, moneyParts, parseAmount } from '../money'
+import { initials } from '../avatar'
+
+describe('moneyParts e initials (004)', () => {
+  it('separa moneda, enteros y decimales para destacar el saldo', () => {
+    expect(moneyParts(123456, 'USD', 'en-US')).toEqual({ code: 'USD', integer: '1,234', fraction: '.56' })
+    expect(moneyParts(5, 'USD', 'es-CO')).toEqual({ code: 'USD', integer: '0', fraction: ',05' })
+  })
+
+  it('toma hasta dos iniciales', () => {
+    expect(initials('  maría del carmen ')).toBe('MD')
+    expect(initials('Ana')).toBe('A')
+    expect(initials('')).toBe('?')
+  })
+})
 
 /** `Intl` separa la moneda con un espacio duro. */
 const plain = (text: string) => text.replace(/\s/g, ' ')

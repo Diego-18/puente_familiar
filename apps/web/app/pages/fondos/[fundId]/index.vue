@@ -5,11 +5,8 @@ const {
   pending, loadingMore, errorMessages, load, loadMore,
 } = useFund(fundId)
 
-/** Un solo formulario abierto a la vez. */
+/** Un solo panel abierto a la vez. */
 const open = ref<'contribute' | 'withdraw' | null>(null)
-const toggle = (form: 'contribute' | 'withdraw') => {
-  open.value = open.value === form ? null : form
-}
 
 async function done() {
   open.value = null
@@ -27,41 +24,40 @@ const sorted = computed(() => {
 
 <template>
   <div class="stack">
-    <p><NuxtLink to="/">← Mis fondos</NuxtLink></p>
+    <header class="screen-title">
+      <NuxtLink to="/" class="round" aria-label="Volver a mis fondos"><AppIcon name="back" /></NuxtLink>
+      <h1>{{ fund?.name ?? 'Fondo' }}</h1>
+    </header>
     <FormErrors :messages="errorMessages" />
     <p v-if="!fund && pending" class="muted">Cargando…</p>
 
     <template v-if="fund && me && balances">
-      <header class="row">
-        <h1>{{ fund.name }}</h1>
-        <NuxtLink :to="`/fondos/${fundId}/integrantes`">
-          Integrantes ({{ members.length }})
-        </NuxtLink>
-      </header>
-
       <BalanceCard v-model:currency="currency" :balances="balances" />
 
-      <div class="actions">
-        <button
-          v-if="me.permissions.canContribute" type="button"
-          :aria-expanded="open === 'contribute'" @click="toggle('contribute')"
-        >
-          Aportar
+      <div class="quick">
+        <button v-if="me.permissions.canContribute" type="button" @click="open = 'contribute'">
+          <span class="bubble"><AppIcon name="plus" /></span>Aportar
         </button>
-        <button
-          v-if="me.permissions.canRequestWithdrawal" type="button" class="secondary"
-          :aria-expanded="open === 'withdraw'" @click="toggle('withdraw')"
-        >
-          Pedir dinero
+        <button v-if="me.permissions.canRequestWithdrawal" type="button" @click="open = 'withdraw'">
+          <span class="bubble"><AppIcon name="send" /></span>Pedir dinero
         </button>
+        <NuxtLink :to="`/fondos/${fundId}/integrantes`">
+          <span class="bubble"><AppIcon name="people" /></span>Integrantes ({{ members.length }})
+        </NuxtLink>
       </div>
+
       <!-- Quien crea el fondo empieza solo con el rol de administración. -->
-      <p v-if="me.roles.includes('administrator') && !me.permissions.canContribute" class="muted">
+      <p v-if="me.roles.includes('administrator') && !me.permissions.canContribute" class="tip">
         ¿Quieres aportar? Añádete el rol «{{ ROLE_LABELS.contributor }}» en
         <NuxtLink :to="`/fondos/${fundId}/integrantes`">Integrantes</NuxtLink>.
       </p>
-      <ContributeForm v-if="open === 'contribute'" :fund-id="fundId" @done="done" />
-      <WithdrawForm v-if="open === 'withdraw'" :fund-id="fundId" @done="done" />
+
+      <BottomSheet v-if="open === 'contribute'" title="Aportar" @close="open = null">
+        <ContributeForm :fund-id="fundId" @done="done" />
+      </BottomSheet>
+      <BottomSheet v-if="open === 'withdraw'" title="Pedir dinero" @close="open = null">
+        <WithdrawForm :fund-id="fundId" @done="done" />
+      </BottomSheet>
 
       <section v-if="sorted.length" aria-labelledby="requests-title">
         <h2 id="requests-title">Solicitudes de dinero</h2>
@@ -77,7 +73,7 @@ const sorted = computed(() => {
       <section aria-labelledby="movements-title">
         <h2 id="movements-title">Movimientos</h2>
         <MovementList :movements="movements" :members="members" />
-        <button v-if="hasMore" type="button" class="secondary" :disabled="loadingMore" @click="loadMore()">
+        <button v-if="hasMore" type="button" class="secondary more" :disabled="loadingMore" @click="loadMore()">
           Ver más
         </button>
       </section>

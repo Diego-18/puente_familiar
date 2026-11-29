@@ -47,8 +47,12 @@ const cancel = useSubmit(async (invitationId: string) => {
 
 <template>
   <div class="stack">
-    <p><NuxtLink :to="`/fondos/${fundId}`">← Volver al fondo</NuxtLink></p>
-    <h1>Integrantes</h1>
+    <header class="screen-title">
+      <NuxtLink :to="`/fondos/${fundId}`" class="round" aria-label="Volver al fondo">
+        <AppIcon name="back" />
+      </NuxtLink>
+      <h1>Integrantes</h1>
+    </header>
     <FormErrors :messages="loadErrors" />
     <p v-if="loading && !members.length" class="muted">Cargando…</p>
 

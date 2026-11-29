@@ -21,9 +21,12 @@ const removal = useSubmit(async () => {
 
 <template>
   <li class="item">
-    <p class="row">
-      <strong>{{ member.name }}<template v-if="self"> (tú)</template></strong>
-      <span class="muted">{{ member.document.maskedNumber }}</span>
+    <p class="person">
+      <AppAvatar :name="member.name" />
+      <span class="grow">
+        <strong>{{ member.name }}<template v-if="self"> (tú)</template></strong>
+        <span class="muted">{{ member.document.maskedNumber }}</span>
+      </span>
     </p>
     <p class="chips">
       <span v-for="role in member.roles" :key="role" class="chip">{{ ROLE_LABELS[role] }}</span>

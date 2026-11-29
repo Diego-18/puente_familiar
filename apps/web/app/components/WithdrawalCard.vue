@@ -33,13 +33,16 @@ const { pending, errorMessages, submit: run } = useSubmit(async (action: Withdra
 
 <template>
   <li class="item">
-    <p class="row">
-      <strong>{{ memberName(members, withdrawal.beneficiaryId) }}</strong>
-      <strong>{{ formatMoney(withdrawal.usdAmountMinor, 'USD') }}</strong>
+    <p class="person">
+      <AppAvatar :name="memberName(members, withdrawal.beneficiaryId)" />
+      <span class="grow">
+        <strong>{{ memberName(members, withdrawal.beneficiaryId) }}</strong>
+        <span class="muted">{{ formatDate(withdrawal.createdAt) }}</span>
+      </span>
+      <strong class="figure">{{ formatMoney(withdrawal.usdAmountMinor, 'USD') }}</strong>
     </p>
-    <p class="row">
+    <p>
       <span class="chip" :data-status="withdrawal.status">{{ WITHDRAWAL_LABELS[withdrawal.status] }}</span>
-      <span class="muted">{{ formatDate(withdrawal.createdAt) }}</span>
     </p>
 
     <p v-if="withdrawal.deliveryAmountMinor !== null && withdrawal.deliveryCurrency !== 'USD'">

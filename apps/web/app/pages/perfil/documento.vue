@@ -16,8 +16,10 @@ const { pending, errorMessages, submit } = useSubmit(async () => {
 
 <template>
   <div class="stack">
-    <p><NuxtLink to="/">← Inicio</NuxtLink></p>
-    <h1>Mi documento</h1>
+    <header class="screen-title">
+      <NuxtLink to="/" class="round" aria-label="Volver al inicio"><AppIcon name="back" /></NuxtLink>
+      <h1>Mi documento</h1>
+    </header>
     <p v-if="auth.user?.document" class="muted">
       Registrado: {{ DOCUMENT_TYPE_LABELS[auth.user.document.documentType] }}
       {{ auth.user.document.maskedNumber }}
