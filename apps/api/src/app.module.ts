@@ -8,6 +8,7 @@ import { ProblemDetailsFilter } from './common/filters';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { AuthGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
+import { ContributionsModule } from './modules/contributions/contributions.module';
 import { ExchangeRatesModule } from './modules/exchange-rates/exchange-rates.module';
 import { FundsModule } from './modules/funds/funds.module';
 import { RolesGuard } from './modules/auth/roles.guard';
@@ -38,6 +39,7 @@ import { UsersModule } from './modules/users/users.module';
     AuthModule,
     FundsModule,
     ExchangeRatesModule,
+    ContributionsModule,
     HealthModule,
   ],
   providers: [

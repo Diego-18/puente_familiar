@@ -22,6 +22,7 @@ const WAIT_AFTER_SUCCESS_MS = HOUR_MS;
 const WAIT_AFTER_FAILURE_MS = 5 * MINUTE_MS;
 /** Plazo que el proveedor indica para que se levante un `429`. */
 const WAIT_AFTER_RATE_LIMIT_MS = 20 * MINUTE_MS;
+const USD_RATE = '1.00000000';
 
 export type RateView = ExchangeRate & { stale: boolean };
 
@@ -38,7 +39,21 @@ export interface Conversion extends ConversionRequest {
   stale: boolean;
 }
 
+export interface UsdValuation {
+  usdMinor: number;
+  /** Unidades de la moneda de origen por cada USD. */
+  unitsPerUsd: string;
+  sourceUpdatedAt: string;
+}
+
 const olderThan = (rate: ExchangeRate, ms: number) => Date.now() - Date.parse(rate.fetchedAt) > ms;
+
+const safeMinor = (minor: bigint): number => {
+  if (minor > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new UnprocessableEntityException('El monto convertido está fuera de rango');
+  }
+  return Number(minor);
+};
 
 @Injectable()
 export class ExchangeRatesService {
@@ -62,19 +77,28 @@ export class ExchangeRatesService {
     }
 
     const [source, target] = await this.currentRates([from, to]);
-    const converted = convertMinor(amountMinor, source.rate, target.rate);
-    if (converted > BigInt(Number.MAX_SAFE_INTEGER)) {
-      throw new UnprocessableEntityException('El monto convertido está fuera de rango');
-    }
 
     return {
       from,
       to,
       amountMinor,
-      convertedMinor: Number(converted),
+      convertedMinor: safeMinor(convertMinor(amountMinor, source.rate, target.rate)),
       rate: effectiveRate(source.rate, target.rate),
       sourceUpdatedAt: [source.sourceUpdatedAt, target.sourceUpdatedAt].sort()[0],
       stale: source.stale || target.stale,
+    };
+  }
+
+  /**
+   * Equivalente en USD para contabilizar (006). Devuelve la tasa de la moneda de
+   * origen, no la efectiva: invertida y a 8 decimales no reproduciría el monto.
+   */
+  async toUsd(currency: Currency, amountMinor: number): Promise<UsdValuation> {
+    const [source] = await this.currentRates([currency]);
+    return {
+      usdMinor: safeMinor(convertMinor(amountMinor, source.rate, USD_RATE)),
+      unitsPerUsd: source.rate,
+      sourceUpdatedAt: source.sourceUpdatedAt,
     };
   }
 

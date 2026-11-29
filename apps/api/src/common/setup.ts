@@ -38,7 +38,7 @@ export function configureApp(app: INestApplication): void {
             .map((origin) => origin.trim())
             .filter(Boolean),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'Idempotency-Key'],
     exposedHeaders: ['Location', 'X-Request-Id'],
   });
 
