@@ -24,6 +24,18 @@ en local la situación es manejable si se corrigen los riesgos R-02 a R-06.
 | Operación (git, CI, despliegue, logs) | Deficiente |
 | Documentación | Abundante, pero no coincide con el repo en varios puntos |
 
+### Actualización posterior (2026-11-28)
+
+El resto del informe describe el estado **anterior** a estas correcciones; el puntaje
+no se recalculó.
+
+| ID | Estado |
+|---|---|
+| R-04 | Corregido: `null` responde 422. `role` requirió además cambiar `@IsOptional()` |
+| R-15 | Corregido: nombre en blanco responde 422 |
+| R-16 | Corregido: responde 413. Falta declararlo en el contrato OpenAPI |
+| R-06 | Parcial: `test:all` en verde (8 unitarias, 18 E2E); sin casos de error de `PUT` ni de 429 |
+
 ## 2. Verificaciones ejecutadas (Node 26.13.1)
 
 | Comprobación | Resultado |

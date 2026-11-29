@@ -44,4 +44,7 @@ export function ValidateNonEmptyBody(options?: ValidationOptions): ClassDecorato
 @ValidateNonEmptyBody({
   message: 'Debe enviar al menos un campo para actualizar',
 })
-export class UpdateUserDto extends PartialType(CreateUserDto) {}
+export class UpdateUserDto extends PartialType(CreateUserDto, {
+  // Omitir un campo es válido; enviarlo como `null` no.
+  skipNullProperties: false,
+}) {}

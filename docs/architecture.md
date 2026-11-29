@@ -134,8 +134,7 @@ al arrancar; la estructura se documenta en los `.env.example` de cada app.
 
 ## 8. Observaciones y riesgos
 
-- Los tests E2E comparten el repositorio en memoria: los totales de paginación
-  dependen del orden de ejecución (el caso aislado pasa, la suite completa no).
+- Sin autenticación ni autorización: todos los endpoints son públicos.
 - API y web usan el puerto 3000 por defecto según el `README.md`; verificar antes
   de ejecutarlas simultáneamente.
 - Reglas de dominio críticas aún por implementar: ledger inmutable, idempotencia

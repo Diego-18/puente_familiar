@@ -1,10 +1,4 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  Logger,
-} from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { REQUEST_ID_HEADER } from '../constants';
@@ -26,10 +20,26 @@ const TITLES: Record<number, string> = {
   403: 'Forbidden',
   404: 'Not Found',
   409: 'Conflict',
+  413: 'Payload Too Large',
+  415: 'Unsupported Media Type',
   422: 'Unprocessable Entity',
   429: 'Too Many Requests',
   500: 'Internal Server Error',
 };
+
+const CLIENT_ERROR_DETAILS: Record<number, string> = {
+  413: 'El cuerpo de la petición supera el tamaño permitido',
+};
+
+/**
+ * El parser de cuerpo de Express lanza errores que no son `HttpException`, pero
+ * traen su estado 4xx y `expose: true`.
+ */
+function isExposedClientError(error: unknown): error is Error & { status: number } {
+  if (!(error instanceof Error)) return false;
+  const { status, expose } = error as Error & { status?: unknown; expose?: unknown };
+  return expose === true && typeof status === 'number' && status >= 400 && status < 500;
+}
 
 /** Traduce cualquier excepción a RFC 7807 Problem Details. */
 @Catch()
@@ -62,6 +72,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           : (body.message ?? TITLES[status] ?? exception.message);
         errors = body.errors;
       }
+    } else if (isExposedClientError(exception)) {
+      status = exception.status;
+      detail = CLIENT_ERROR_DETAILS[status] ?? TITLES[status] ?? 'Petición no válida';
     } else {
       // Nunca exponer el error interno al cliente; sí registrarlo para diagnóstico.
       this.logger.error(

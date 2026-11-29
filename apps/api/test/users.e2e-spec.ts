@@ -3,20 +3,17 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/common/setup';
-import {
-  InMemoryUserRepository,
-  USER_REPOSITORY,
-} from '../src/modules/users/users.repository';
+import { InMemoryUserRepository, USER_REPOSITORY } from '../src/modules/users/users.repository';
 
-const UUID_V4_SOURCE =
-  '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+const UUID_V4_SOURCE = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const UUID_V4 = new RegExp(`^${UUID_V4_SOURCE}$`, 'i');
 const BASE = '/api/v1/users';
 
 describe('Users API (e2e)', () => {
   let app: INestApplication;
 
-  beforeAll(async () => {
+  // Una app por caso: el repositorio en memoria (y el rate limit) no se arrastran.
+  beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(USER_REPOSITORY)
       .useClass(InMemoryUserRepository)
@@ -27,7 +24,7 @@ describe('Users API (e2e)', () => {
     await app.init();
   });
 
-  afterAll(async () => {
+  afterEach(async () => {
     await app.close();
   });
 
@@ -45,9 +42,7 @@ describe('Users API (e2e)', () => {
       .send({ email: 'ana@example.com', name: 'Ana López' })
       .expect(201);
 
-    expect(response.headers.location).toMatch(
-      new RegExp(`^${BASE}/${UUID_V4_SOURCE}$`, 'i'),
-    );
+    expect(response.headers.location).toMatch(new RegExp(`^${BASE}/${UUID_V4_SOURCE}$`, 'i'));
     expect(response.headers['x-request-id']).toBeDefined();
     expect(response.body).toMatchObject({
       email: 'ana@example.com',
@@ -96,9 +91,7 @@ describe('Users API (e2e)', () => {
     await createUser('page1@example.com', 'Uno');
     await createUser('page2@example.com', 'Dos');
 
-    const response = await request(app.getHttpServer())
-      .get(`${BASE}?page=1&limit=1`)
-      .expect(200);
+    const response = await request(app.getHttpServer()).get(`${BASE}?page=1&limit=1`).expect(200);
 
     expect(response.body.data).toHaveLength(1);
     expect(response.body.meta).toMatchObject({ page: 1, limit: 1, total: 2, totalPages: 2 });
@@ -164,6 +157,54 @@ describe('Users API (e2e)', () => {
     const deleted = await request(app.getHttpServer()).delete(`${BASE}/${id}`).expect(204);
     expect(deleted.text).toBe('');
     await request(app.getHttpServer()).delete(`${BASE}/${id}`).expect(404);
+  });
+
+  it.each(['name', 'email', 'role'])(
+    'PATCH /users/:id con %s null → 422 sin modificar el recurso (FR-006, FR-008)',
+    async (field) => {
+      const id = await createUser(`null-${field}@example.com`);
+      const before = await request(app.getHttpServer()).get(`${BASE}/${id}`).expect(200);
+
+      const response = await request(app.getHttpServer())
+        .patch(`${BASE}/${id}`)
+        .send({ [field]: null })
+        .expect(422);
+
+      expect(response.body.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field })]),
+      );
+      const after = await request(app.getHttpServer()).get(`${BASE}/${id}`).expect(200);
+      expect(after.body).toEqual(before.body);
+    },
+  );
+
+  it('POST /users con role null → 422 (FR-008)', async () => {
+    await request(app.getHttpServer())
+      .post(BASE)
+      .send({ email: 'null-create@example.com', name: 'Nula', role: null })
+      .expect(422);
+  });
+
+  it('POST, PUT y PATCH con nombre en blanco → 422 (FR-008)', async () => {
+    const id = await createUser('blank@example.com');
+    const blank = { email: 'blank2@example.com', name: '     ', role: 'member' };
+
+    await request(app.getHttpServer()).post(BASE).send(blank).expect(422);
+    await request(app.getHttpServer()).put(`${BASE}/${id}`).send(blank).expect(422);
+    await request(app.getHttpServer())
+      .patch(`${BASE}/${id}`)
+      .send({ name: blank.name })
+      .expect(422);
+  });
+
+  it('POST /users con cuerpo mayor que BODY_LIMIT → 413 Problem Details (FR-009)', async () => {
+    const response = await request(app.getHttpServer())
+      .post(BASE)
+      .send({ email: 'big@example.com', name: 'x'.repeat(1_100_000) })
+      .expect(413);
+
+    expect(response.headers['content-type']).toMatch(/application\/problem\+json/);
+    expect(response.body).toMatchObject({ status: 413, title: 'Payload Too Large' });
   });
 
   it('GET /health/ready responde fuera del prefijo de la API', async () => {

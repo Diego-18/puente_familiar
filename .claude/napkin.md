@@ -13,8 +13,8 @@
    Do instead: en API ejecutar `npm run test:all` (typecheck + lint + unit + e2e + build); en web, `npm run typecheck` + `npm run build`; no marcar tareas `[x]` si falla.
 4. **[2026-11-28] Los E2E deben usar el pipeline real**
    Do instead: llamar a `configureApp(app)` en el test en vez de reconfigurar pipes/filtros a mano.
-5. **[2026-11-28] Los e2e comparten el repositorio en memoria entre casos**
-   Do instead: no afirmar `meta.total` global sin resetear estado; para diagnosticar, ejecutar el caso aislado con `npx jest --config ./test/jest-e2e.json --runInBand -t "<nombre>"`.
+5. **[2026-11-28] Cada caso e2e crea su propia app**
+   Do instead: mantener `beforeEach`/`afterEach` para no compartir el repositorio en memoria ni el cupo del rate limit.
 
 ## Shell & Command Reliability
 1. **[2026-11-28] Un comando instala las apps por separado**

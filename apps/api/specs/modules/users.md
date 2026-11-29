@@ -49,9 +49,9 @@ Prefijo global `/api/v1`. Los endpoints de salud viven fuera del prefijo
 
 ## Deuda y riesgos conocidos
 
-- Los E2E comparten el repositorio en memoria entre casos: las aserciones de
-  `meta.total` dependen del orden de ejecución. El caso aislado pasa; la suite
-  completa no (espera `total: 2`, obtiene `4`). Pendiente de aislar.
+- Los E2E crean una app por caso, así que el repositorio en memoria no se
+  comparte entre pruebas.
+- El contrato OpenAPI aún no declara la respuesta `413` (cuerpo demasiado grande).
 - El validador de cuerpo vacío de PATCH es un `ClassDecorator` propio con
   `registerDecorator`, porque `@Validate` de `class-validator` es de propiedad.
 - Auth/roles aún no están implementados (`role` es dato, no autorización).
