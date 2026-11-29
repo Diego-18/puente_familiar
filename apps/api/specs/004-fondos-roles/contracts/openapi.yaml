@@ -1,0 +1,490 @@
+openapi: 3.1.0
+info:
+  title: Fondos familiares — integrantes, roles e invitaciones
+  version: 1.0.0
+  description: |
+    Contrato de la feature 004-fondos-roles. Fuente de verdad del HTTP (constitución §III).
+    Convenciones: prefijo /api/v1, errores RFC 7807, colecciones { data, meta }.
+    Las invitaciones se dirigen por documento de identidad (país, tipo, número), nunca por correo.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Funds
+  - name: Members
+  - name: Invitations
+
+paths:
+  /funds:
+    get:
+      tags: [Funds]
+      summary: Lista los fondos donde la persona es integrante activo
+      operationId: listFunds
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Lista paginada de fondos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FundPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Funds]
+      summary: Crea un fondo; el creador queda como administrador
+      operationId: createFund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateFund' }
+      responses:
+        '201':
+          description: Fondo creado
+          headers:
+            Location:
+              description: URL del fondo creado
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fund' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /funds/{fundId}:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+    get:
+      tags: [Funds]
+      summary: Detalle de un fondo del que la persona es integrante activo
+      operationId: getFund
+      responses:
+        '200':
+          description: Fondo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fund' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /funds/{fundId}/members:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+    get:
+      tags: [Members]
+      summary: Lista los integrantes activos del fondo (FR-007)
+      operationId: listMembers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Lista paginada de integrantes, con documento enmascarado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /funds/{fundId}/members/{memberId}:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+      - $ref: '#/components/parameters/MemberId'
+    patch:
+      tags: [Members]
+      summary: Cambia roles y permisos de un integrante (solo administrador, FR-006)
+      operationId: updateMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateMember' }
+      responses:
+        '200':
+          description: Integrante actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Members]
+      summary: Retira a un integrante del fondo; sus aportes se conservan (FR-009)
+      operationId: removeMember
+      responses:
+        '204': { description: Integrante retirado }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /funds/{fundId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+    get:
+      tags: [Invitations]
+      summary: Lista las invitaciones del fondo (solo administrador)
+      operationId: listFundInvitations
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/InvitationStatus' }
+      responses:
+        '200':
+          description: Lista paginada de invitaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Invitations]
+      summary: Invita a una persona por su documento de identidad (FR-003)
+      operationId: createInvitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateInvitation' }
+      responses:
+        '201':
+          description: Invitación creada en estado pendiente
+          headers:
+            Location:
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /invitations:
+    get:
+      tags: [Invitations]
+      summary: Invitaciones pendientes dirigidas al documento de la persona autenticada
+      operationId: listMyInvitations
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Lista paginada de invitaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    patch:
+      tags: [Invitations]
+      summary: >-
+        Responde o cancela una invitación. El invitado puede aceptar o rechazar
+        (FR-004); el administrador del fondo puede cancelarla mientras esté pendiente.
+      operationId: updateInvitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateInvitation' }
+      responses:
+        '200':
+          description: Invitación actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    FundId:
+      name: fundId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    Country:
+      type: string
+      enum: [CO, AR, MX, BR, VE]
+      description: Código ISO 3166-1 alfa-2 del país emisor del documento.
+
+    DocumentType:
+      type: string
+      enum: [CC, CE, DNI, CURP, CPF, CI, PASSPORT]
+      description: |
+        Tipo de documento. Válido solo para su país: CO (CC, CE, PASSPORT), AR (DNI, PASSPORT),
+        MX (CURP, PASSPORT), BR (CPF, PASSPORT), VE (CI, PASSPORT). Ver 009-documento-identidad-registro.
+
+    FundRole:
+      type: string
+      enum: [contributor, administrator, beneficiary]
+
+    Permissions:
+      type: object
+      additionalProperties: false
+      required: [canContribute, canRequestWithdrawal, canApproveWithdrawal, canViewIndividualContributions]
+      properties:
+        canContribute: { type: boolean }
+        canRequestWithdrawal: { type: boolean }
+        canApproveWithdrawal:
+          type: boolean
+          description: Solo puede ser true si el integrante tiene el rol administrator.
+        canViewIndividualContributions: { type: boolean }
+
+    MaskedDocument:
+      type: object
+      required: [country, documentType, maskedNumber]
+      properties:
+        country: { $ref: '#/components/schemas/Country' }
+        documentType: { $ref: '#/components/schemas/DocumentType' }
+        maskedNumber:
+          type: string
+          description: Solo los últimos cuatro caracteres visibles, por ejemplo "****4821".
+          example: '****4821'
+
+    Fund:
+      type: object
+      required: [id, name, baseCurrency, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        baseCurrency: { type: string, enum: [USD], description: Fija en el MVP. }
+        createdBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+
+    CreateFund:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+
+    FundPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Fund' }
+        meta: { $ref: '#/components/schemas/PageMeta' }
+
+    Member:
+      type: object
+      required: [id, fundId, userId, roles, permissions, document, joinedAt]
+      properties:
+        id: { type: string, format: uuid }
+        fundId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/FundRole' }
+        permissions: { $ref: '#/components/schemas/Permissions' }
+        document: { $ref: '#/components/schemas/MaskedDocument' }
+        joinedAt: { type: string, format: date-time }
+
+    UpdateMember:
+      type: object
+      additionalProperties: false
+      description: Campos opcionales. Al menos uno es obligatorio.
+      minProperties: 1
+      properties:
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/FundRole' }
+        permissions:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            canContribute: { type: boolean }
+            canRequestWithdrawal: { type: boolean }
+            canApproveWithdrawal: { type: boolean }
+            canViewIndividualContributions: { type: boolean }
+
+    MemberPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Member' }
+        meta: { $ref: '#/components/schemas/PageMeta' }
+
+    CreateInvitation:
+      type: object
+      additionalProperties: false
+      required: [country, documentType, documentNumber, roles]
+      properties:
+        country: { $ref: '#/components/schemas/Country' }
+        documentType: { $ref: '#/components/schemas/DocumentType' }
+        documentNumber:
+          type: string
+          minLength: 4
+          maxLength: 32
+          description: Se normaliza (sin espacios, puntos ni guiones) antes de validar y guardar.
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/FundRole' }
+
+    InvitationStatus:
+      type: string
+      enum: [pending, accepted, rejected, cancelled, expired]
+
+    UpdateInvitation:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [accepted, rejected, cancelled]
+          description: |
+            accepted y rejected: solo el documento invitado. cancelled: solo el administrador
+            del fondo. Solo se puede cambiar una invitación en estado pending.
+
+    Invitation:
+      type: object
+      required: [id, fundId, document, roles, status, createdAt, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        fundId: { type: string, format: uuid }
+        document: { $ref: '#/components/schemas/MaskedDocument' }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/FundRole' }
+        status: { $ref: '#/components/schemas/InvitationStatus' }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        respondedAt:
+          type: [string, 'null']
+          format: date-time
+
+    InvitationPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Invitation' }
+        meta: { $ref: '#/components/schemas/PageMeta' }
+
+    PageMeta:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+
+    Problem:
+      type: object
+      description: RFC 7807 Problem Details. Nunca incluye stack traces ni el valor del documento.
+      required: [type, title, status]
+      properties:
+        type: { type: string, example: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    BadRequest:
+      description: Identificador malformado
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Sin sesión válida
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Sesión válida sin permiso para esta acción
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: |
+        Recurso inexistente o fuera del alcance de la persona. Se responde igual en ambos
+        casos para no revelar que el fondo existe (FR-008).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflicto de negocio, por ejemplo último administrador o invitación duplicada
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Error de validación del cuerpo o de la query
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

@@ -1,0 +1,239 @@
+openapi: 3.1.0
+info:
+  title: Historial de movimientos y notificaciones
+  version: 1.0.0
+  description: |
+    Contrato de 008-historial-notificaciones. Solo lectura del historial (FR-003).
+    Los avisos solo son visibles para su destinatario (FR-007).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+
+paths:
+  /funds/{fundId}/movements:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+    get:
+      tags: [Movements]
+      summary: Historial del fondo, filtrado por permisos (FR-001, FR-004, FR-005)
+      operationId: listMovements
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: type
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/MovementType' }
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Lista paginada de movimientos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MovementPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Avisos de la persona autenticada (FR-006)
+      operationId: listNotifications
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: unreadOnly
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Lista paginada de avisos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Número de avisos sin leer (FR-007)
+      operationId: getUnreadCount
+      responses:
+        '200':
+          description: Contador
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [unread]
+                properties:
+                  unread: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /notifications/{notificationId}:
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [Notifications]
+      summary: Marca un aviso como leído (FR-007)
+      operationId: markNotificationRead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [read]
+              properties:
+                read: { type: boolean, const: true }
+      responses:
+        '200':
+          description: Aviso actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    FundId:
+      name: fundId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    MovementType:
+      type: string
+      enum:
+        - fund.created
+        - member.roles_changed
+        - invitation.accepted
+        - contribution.created
+        - contribution.reversed
+        - withdrawal.requested
+        - withdrawal.approved
+        - withdrawal.rejected
+        - withdrawal.cancelled
+        - withdrawal.disbursed
+
+    Movement:
+      type: object
+      required: [id, type, actorId, occurredAt, summary]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MovementType' }
+        actorId: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        referenceId:
+          type: [string, 'null']
+          format: uuid
+        summary:
+          type: object
+          description: Montos y estados en forma resumida. Nunca incluye el documento completo.
+          additionalProperties: false
+          properties:
+            usdAmountMinor: { type: [integer, 'null'] }
+            currency: { type: [string, 'null'] }
+            simulated: { type: [boolean, 'null'] }
+
+    MovementPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Movement' }
+        meta:
+          type: object
+          required: [page, limit, total, totalPages]
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+
+    Notification:
+      type: object
+      required: [id, type, message, createdAt, read]
+      properties:
+        id: { type: string, format: uuid }
+        fundId:
+          type: [string, 'null']
+          format: uuid
+        type: { $ref: '#/components/schemas/MovementType' }
+        message: { type: string, maxLength: 280 }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
+
+    NotificationPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        meta:
+          type: object
+          required: [page, limit, total, totalPages]
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, example: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+
+  responses:
+    Unauthorized:
+      description: Sin sesión válida
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Fondo o aviso fuera del alcance de la persona
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Filtros o paginación inválidos
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

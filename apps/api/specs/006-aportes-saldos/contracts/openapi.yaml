@@ -1,0 +1,288 @@
+openapi: 3.1.0
+info:
+  title: Aportes y saldos del fondo
+  version: 1.0.0
+  description: |
+    Contrato de 006-aportes-saldos. Montos en centavos (enteros). El alta exige
+    Idempotency-Key (R5). Saldo contable y saldo de referencia van separados (FR-003, FR-004).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+
+paths:
+  /funds/{fundId}/contributions:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+    get:
+      tags: [Contributions]
+      summary: Aportes del fondo; con permiso de consulta individual, de todos (FR-006)
+      operationId: listContributions
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Lista paginada de aportes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContributionPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Contributions]
+      summary: Registra un aporte simulado (FR-001, FR-002)
+      operationId: createContribution
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateContribution' }
+      responses:
+        '201':
+          description: Aporte registrado
+          headers:
+            Location:
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contribution' }
+        '200':
+          description: Repetición con la misma clave y el mismo cuerpo; devuelve el aporte original
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contribution' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /funds/{fundId}/contributions/{contributionId}/reversals:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+      - $ref: '#/components/parameters/ContributionId'
+    post:
+      tags: [Contributions]
+      summary: Anula un aporte con motivo (FR-005)
+      operationId: reverseContribution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateReversal' }
+      responses:
+        '201':
+          description: Anulación registrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reversal' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /funds/{fundId}/balances:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+    get:
+      tags: [Balances]
+      summary: Saldo contable en USD y saldo de referencia en una moneda (FR-003, FR-004)
+      operationId: getBalances
+      parameters:
+        - name: referenceCurrency
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/Currency' }
+      responses:
+        '200':
+          description: Saldos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Balances' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    FundId:
+      name: fundId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ContributionId:
+      name: contributionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID generado por el cliente para cada intento de aporte (R5).
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    Currency:
+      type: string
+      enum: [USD, EUR, COP, ARS, MXN, BRL]
+
+    CreateContribution:
+      type: object
+      additionalProperties: false
+      required: [amountMinor, currency]
+      properties:
+        amountMinor:
+          type: integer
+          minimum: 1
+          maximum: 999999999999
+          description: Centavos de la moneda indicada.
+        currency: { $ref: '#/components/schemas/Currency' }
+        note: { type: string, maxLength: 280 }
+
+    Contribution:
+      type: object
+      required: [id, fundId, contributorId, amountMinor, currency, usdAmountMinor, status, createdAt, source]
+      properties:
+        id: { type: string, format: uuid }
+        fundId: { type: string, format: uuid }
+        contributorId: { type: string, format: uuid }
+        amountMinor: { type: integer }
+        currency: { $ref: '#/components/schemas/Currency' }
+        usdAmountMinor: { type: integer }
+        rateApplied:
+          type: [string, 'null']
+          description: Tasa usada (cadena decimal); nula si la moneda es USD.
+        rateAsOf:
+          type: [string, 'null']
+          format: date-time
+        status: { type: string, enum: [valid, reversed] }
+        source: { type: string, enum: [SIMULATED] }
+        note: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+
+    ContributionPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Contribution' }
+        meta: { $ref: '#/components/schemas/PageMeta' }
+
+    CreateReversal:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 280 }
+
+    Reversal:
+      type: object
+      required: [id, contributionId, usdAmountMinor, reason, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        contributionId: { type: string, format: uuid }
+        usdAmountMinor: { type: integer }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    Balances:
+      type: object
+      required: [accountingUsdMinor, reference]
+      properties:
+        accountingUsdMinor:
+          type: integer
+          description: Saldo contable real en USD, en centavos (FR-003).
+        reference:
+          description: Solo si se pidió referenceCurrency. Estimado, nunca dinero disponible (FR-004).
+          oneOf:
+            - $ref: '#/components/schemas/ReferenceBalance'
+            - type: 'null'
+
+    ReferenceBalance:
+      type: object
+      required: [currency, amountMinor, rate, sourceUpdatedAt, stale, estimated, attribution]
+      properties:
+        currency: { $ref: '#/components/schemas/Currency' }
+        amountMinor: { type: integer }
+        rate: { type: string }
+        sourceUpdatedAt: { type: string, format: date-time }
+        stale: { type: boolean }
+        estimated: { type: boolean, const: true }
+        attribution:
+          type: object
+          required: [text, url]
+          properties:
+            text: { type: string }
+            url: { type: string, format: uri }
+
+    PageMeta:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, example: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+
+  responses:
+    Unauthorized:
+      description: Sin sesión válida
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Sin permiso para aportar
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Fondo fuera del alcance de la persona (FR-008 de 004)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Clave de idempotencia reutilizada con otro cuerpo, o anulación ya existente
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Datos inválidos
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unavailable:
+      description: No hay tasa disponible para convertir (005, FR-006)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

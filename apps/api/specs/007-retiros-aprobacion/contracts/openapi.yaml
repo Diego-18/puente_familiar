@@ -1,0 +1,295 @@
+openapi: 3.1.0
+info:
+  title: Solicitudes de retiro, aprobación y desembolso simulado
+  version: 1.0.0
+  description: |
+    Contrato de 007-retiros-aprobacion. Montos en centavos (enteros). Creación y desembolso
+    exigen Idempotency-Key (R5). El desembolso siempre es simulado.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+
+paths:
+  /funds/{fundId}/withdrawals:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+    get:
+      tags: [Withdrawals]
+      summary: Solicitudes del fondo; el beneficiario ve las suyas y el administrador, todas (FR-008)
+      operationId: listWithdrawals
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/WithdrawalStatus' }
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WithdrawalPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Withdrawals]
+      summary: Solicita un retiro con reserva de saldo (FR-001, FR-002, FR-003)
+      operationId: createWithdrawal
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateWithdrawal' }
+      responses:
+        '201':
+          description: Solicitud pendiente con reserva
+          headers:
+            Location:
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Withdrawal' }
+        '200':
+          description: Repetición con la misma clave y el mismo cuerpo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Withdrawal' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /funds/{fundId}/withdrawals/{withdrawalId}:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+      - $ref: '#/components/parameters/WithdrawalId'
+    get:
+      tags: [Withdrawals]
+      summary: Detalle de una solicitud (FR-008)
+      operationId: getWithdrawal
+      responses:
+        '200':
+          description: Solicitud
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Withdrawal' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Withdrawals]
+      summary: Aprueba, rechaza o cancela una solicitud pendiente (FR-004, FR-007)
+      operationId: updateWithdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateWithdrawal' }
+      responses:
+        '200':
+          description: Solicitud actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Withdrawal' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /funds/{fundId}/withdrawals/{withdrawalId}/disbursements:
+    parameters:
+      - $ref: '#/components/parameters/FundId'
+      - $ref: '#/components/parameters/WithdrawalId'
+    post:
+      tags: [Disbursements]
+      summary: Registra el desembolso simulado de una solicitud aprobada (FR-006, FR-009)
+      operationId: createDisbursement
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Desembolso simulado registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Withdrawal' }
+        '200':
+          description: Repetición con la misma clave
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Withdrawal' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    FundId:
+      name: fundId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    WithdrawalId:
+      name: withdrawalId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    Currency:
+      type: string
+      enum: [USD, EUR, COP, ARS, MXN, BRL]
+
+    WithdrawalStatus:
+      type: string
+      enum: [pending, approved, rejected, cancelled, disbursed]
+
+    CreateWithdrawal:
+      type: object
+      additionalProperties: false
+      required: [usdAmountMinor, deliveryCurrency]
+      properties:
+        usdAmountMinor:
+          type: integer
+          minimum: 1
+          description: Monto a reservar en USD, en centavos.
+        deliveryCurrency: { $ref: '#/components/schemas/Currency' }
+
+    UpdateWithdrawal:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected, cancelled]
+          description: approved y rejected solo el administrador (FR-004); cancelled solo el beneficiario, mientras esté pending.
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 280
+          description: Obligatorio al rechazar.
+
+    Withdrawal:
+      type: object
+      required: [id, fundId, beneficiaryId, usdAmountMinor, deliveryCurrency, status, simulated, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        fundId: { type: string, format: uuid }
+        beneficiaryId: { type: string, format: uuid }
+        usdAmountMinor: { type: integer }
+        deliveryCurrency: { $ref: '#/components/schemas/Currency' }
+        estimate:
+          description: Equivalente estimado mientras la solicitud está pendiente (FR-002).
+          oneOf:
+            - $ref: '#/components/schemas/Estimate'
+            - type: 'null'
+        deliveryAmountMinor:
+          type: [integer, 'null']
+          description: Monto final en la moneda de entrega, fijado al aprobar (FR-005).
+        rateApplied:
+          type: [string, 'null']
+        rateAsOf:
+          type: [string, 'null']
+          format: date-time
+        status: { $ref: '#/components/schemas/WithdrawalStatus' }
+        rejectionReason: { type: [string, 'null'] }
+        simulated:
+          type: boolean
+          description: true una vez desembolsada; el dinero no se mueve realmente.
+        createdAt: { type: string, format: date-time }
+        approvedAt: { type: [string, 'null'], format: date-time }
+        disbursedAt: { type: [string, 'null'], format: date-time }
+
+    Estimate:
+      type: object
+      required: [deliveryAmountMinor, rate, sourceUpdatedAt, stale, estimated]
+      properties:
+        deliveryAmountMinor: { type: integer }
+        rate: { type: string }
+        sourceUpdatedAt: { type: string, format: date-time }
+        stale: { type: boolean }
+        estimated: { type: boolean, const: true }
+
+    WithdrawalPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Withdrawal' }
+        meta:
+          type: object
+          required: [page, limit, total, totalPages]
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, example: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+
+  responses:
+    Unauthorized:
+      description: Sin sesión válida
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Sin permiso, o autoaprobación (FR-004)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Fondo o solicitud fuera del alcance de la persona
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Saldo insuficiente, transición no permitida o clave reutilizada con otro cuerpo
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Datos inválidos
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unavailable:
+      description: No hay tasa disponible para estimar o fijar la conversión
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
