@@ -144,3 +144,19 @@ model AuditEvent {
   @@index([actorUserId])
   @@map("audit_events")
 }
+
+/// Tasas de referencia con base USD. Se conservan las capturas anteriores para
+/// reconstruir aportes y retiros históricos. Los `CHECK` viven en la migración.
+model ExchangeRate {
+  id              String   @id @default(uuid()) @db.Uuid
+  base            String   @default("USD") @db.Char(3)
+  quote           String   @db.Char(3)
+  rate            Decimal  @db.Decimal(18, 8)
+  sourceUpdatedAt DateTime @map("source_updated_at") @db.Timestamptz(3)
+  fetchedAt       DateTime @map("fetched_at") @db.Timestamptz(3)
+  source          String   @db.VarChar(32)
+
+  @@unique([quote, sourceUpdatedAt])
+  @@index([quote, fetchedAt(sort: Desc)])
+  @@map("exchange_rates")
+}
