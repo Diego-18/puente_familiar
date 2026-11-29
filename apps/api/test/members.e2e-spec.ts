@@ -47,6 +47,7 @@ describe('Integrantes (e2e, 004)', () => {
         id: carlosMember,
         fundId,
         userId: carlos.id,
+        name: 'carlos',
         roles: ['contributor'],
         permissions: {
           canContribute: true,
@@ -83,6 +84,7 @@ describe('Integrantes (e2e, 004)', () => {
         })
         .expect(200);
 
+      expect(response.body.name).toBe('carlos');
       expect(response.body.roles).toEqual(['contributor', 'beneficiary']);
       expect(response.body.permissions).toEqual({
         canContribute: true,

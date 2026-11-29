@@ -1,0 +1,28 @@
+openapi: 3.1.0
+info:
+  title: Nombres visibles en integrantes e invitaciones
+  version: 1.1.0
+  description: |
+    Contrato de la feature 010-nombres-visibles. Amplía los esquemas de 004-fondos-roles;
+    rutas, parámetros, códigos y el resto de campos no cambian.
+servers:
+  - url: /api/v1
+paths: {}
+components:
+  schemas:
+    Member:
+      description: Devuelto por listMembers y updateMember.
+      allOf:
+        - $ref: '../../004-fondos-roles/contracts/openapi.yaml#/components/schemas/Member'
+        - type: object
+          required: [name]
+          properties:
+            name: { type: string, minLength: 2, maxLength: 100, description: Nombre de la cuenta. }
+    Invitation:
+      description: Devuelto por createInvitation, listFundInvitations, listMyInvitations y updateInvitation.
+      allOf:
+        - $ref: '../../004-fondos-roles/contracts/openapi.yaml#/components/schemas/Invitation'
+        - type: object
+          required: [fundName]
+          properties:
+            fundName: { type: string, minLength: 1, maxLength: 120 }
