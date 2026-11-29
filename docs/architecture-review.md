@@ -1,5 +1,9 @@
 # Revisión de arquitectura y guardrails para futuras specs
 
+> **Contexto (2026-11-29):** la revisión es anterior a la implementación. Las
+> reglas siguen como guía; para el estado actual ver
+> [`architecture.md`](architecture.md) y [`business-rules.md`](business-rules.md).
+
 > Documento de referencia, no bitácora. Se lee **antes de `/specify`**.
 > Originado de la propuesta de arquitectura compartida el 2026-11-28.
 > Las reglas marcadas con **R** son restricciones que toda spec/plan/tarea debe
