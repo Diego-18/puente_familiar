@@ -1,75 +1,87 @@
 # Especificación: Pantallas del fondo familiar
 
-**ID de feature**: `002-fondos-ui` · **Estado**: `tasked` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: web (fondos, aportes, retiros, historial, avisos)
+**ID de feature**: `002-fondos-ui` · **Estado**: `implemented` · **Creada**: `2026-11-28` · **Revisada**: `2026-11-29` · **Módulos/áreas afectadas**: web (fondos, aportes, retiros, historial, avisos)
 
 ## Contexto
 
 Las features `004` a `008` de la API definen qué pasa en el fondo. Falta la
-experiencia que siguen Carlos (aportante), María (administradora) y Andrea
-(beneficiaria) en el documento de experiencia de usuario, en el móvil y en el escritorio.
+experiencia de quien aporta, quien administra y quien recibe dinero, en el móvil y
+en el escritorio. Revisión del 2026-11-29: el usuario pidió que sea lo más simple
+e intuitiva posible, así que se reduce a cuatro pantallas.
 
 ## Objetivos
 
-- Que cada persona haga su tarea principal sin ayuda: aportar, administrar o pedir dinero.
+- Que cada persona haga su tarea principal sin ayuda y sin cambiar de pantalla.
 - Que el saldo contable y el de referencia se distingan a simple vista.
+
+## Las cuatro pantallas
+
+| Pantalla | Contenido |
+| --- | --- |
+| Inicio | Invitaciones por responder, mis fondos y crear un fondo |
+| Fondo | Saldo, aportar, pedir dinero, solicitudes y movimientos |
+| Integrantes | Quién está, invitar por documento, roles |
+| Avisos | Notificaciones |
 
 ## Fuera de alcance
 
-- Cambios en el contrato de la API: esta feature consume `004` a `008`.
-- Pantallas de administración global de usuarios (ya existen en `001`).
-- Pedir la cédula al registrarse: depende de la spec que añade la cédula a la cuenta (ver `004`, decisiones abiertas). El registro de `001-auth-ui` aún no la pide.
+- Cambios en la API fuera de `010-nombres-visibles`.
+- Ajuste fino de permisos: cada rol trae los suyos (`004`).
+- Anular aportes (`006`) y filtrar movimientos (`008`).
+- Administración global de usuarios.
 - Notificaciones fuera de la aplicación.
 
 ## User scenarios & testing
 
 ### Historia 1 — Crear un fondo e invitar (P1)
 
-**Given** Carlos ha iniciado sesión · **When** crea "Fondo familiar" y escribe el número de cédula de María y de Andrea · **Then** ve el fondo con las invitaciones pendientes.
+**Given** una sesión con documento registrado · **When** creo "Fondo familiar" e invito a dos familiares por su documento · **Then** veo las invitaciones pendientes.
+
+**Given** una invitación a mi documento · **When** entro al inicio · **Then** veo el nombre del fondo y puedo aceptar o rechazar.
 
 ### Historia 2 — Aportar y ver saldos (P1)
 
-**Given** Carlos es aportante · **When** registra 300 USD · **Then** ve el saldo contable en USD y, junto a él, el de referencia en la moneda que elija, con su fecha y la leyenda de que es estimado.
+**Given** que puedo aportar · **When** registro 300 USD · **Then** veo el saldo contable en USD y, debajo, el de referencia en la moneda que elija, con su fecha y la leyenda de que es estimado.
 
 ### Historia 3 — Pedir y aprobar un retiro (P1)
 
-**Given** Andrea es beneficiaria y el fondo tiene saldo · **When** pide el equivalente a 100 USD en COP · **Then** ve el monto en COP antes de confirmar, y su solicitud aparece como pendiente.
+**Given** que puedo pedir dinero y el fondo tiene saldo · **When** pido 100 USD para recibir en COP · **Then** veo el equivalente en COP antes de confirmar, y mi solicitud queda pendiente.
 
-**Given** María es administradora y hay una solicitud pendiente · **When** la abre · **Then** ve el monto, el solicitante y el saldo disponible, y puede aprobar o rechazar (con motivo).
+**Given** que puedo aprobar y hay una solicitud pendiente de otra persona · **When** entro al fondo · **Then** veo monto, solicitante y saldo, y puedo aprobar o rechazar (con motivo), y después registrar la entrega.
 
 ### Historia 4 — Ver el historial y los avisos (P2)
 
-- Un integrante ve los movimientos que su rol le permite, en orden de fecha.
+- Un integrante ve los movimientos que su rol le permite, del más reciente al más antiguo.
 - Un aviso no leído se marca al abrirlo.
 
 ## Requisitos funcionales
 
 - **FR-001**: La lista de fondos muestra solo los fondos donde la persona es integrante.
-- **FR-002**: El detalle del fondo muestra saldo contable (USD) y saldo de referencia, cada uno con su etiqueta, y la fecha de la tasa.
+- **FR-002**: El fondo muestra saldo contable (USD) y saldo de referencia, cada uno con su etiqueta, y la fecha de la tasa.
 - **FR-003**: Ninguna pantalla presenta el saldo de referencia como dinero disponible en otra moneda.
 - **FR-004**: El formulario de retiro muestra el equivalente en la moneda de entrega antes de confirmar.
-- **FR-005**: Los botones de aprobar, rechazar y desembolsar aparecen solo a quien tiene el rol correspondiente.
-- **FR-006**: Cada desembolso se muestra como **simulado**, con esa leyenda visible.
-- **FR-007**: La fuente de tasas aparece con su atribución "Rates By Exchange Rate API" en las pantallas con conversiones.
-- **FR-008**: Los errores de la API se muestran en la pantalla, con el motivo, sin enviar dos veces el mismo formulario.
+- **FR-005**: Aprobar, rechazar y entregar aparecen solo a quien puede aprobar y no sea quien pidió; cancelar, solo a quien pidió.
+- **FR-006**: Cada entrega se muestra como **simulada**, con esa leyenda visible.
+- **FR-007**: Las pantallas con conversiones muestran la atribución de la fuente de tasas que devuelve la API.
+- **FR-008**: Los errores se muestran en pantalla con el motivo, y un mismo envío no se registra dos veces.
 - **FR-009**: El formulario de invitación pide país, tipo y número de documento. No pide correo.
-- **FR-010**: La cédula de los demás integrantes se muestra enmascarada. Solo la persona titular la ve completa en su propio perfil.
+- **FR-010**: Los documentos se muestran siempre enmascarados (la API nunca devuelve el número completo, `009`).
+- **FR-011**: Las invitaciones pendientes se ven en el inicio con el nombre del fondo y se pueden aceptar o rechazar.
+- **FR-012**: Las personas se identifican por su nombre; quien ya no integra el fondo aparece como "Ex integrante".
+- **FR-013**: Cada persona ve solo las acciones que puede hacer.
 
 ## Requisitos no funcionales
 
 - **NFR-001**: Diseño pensado primero para el móvil; funciona con teclado y lectores de pantalla.
 - **NFR-002**: Los montos se muestran con la moneda y el formato local de cada persona.
-- **NFR-003**: Ningún dato del fondo queda en la URL ni en almacenamiento local legible por scripts.
+- **NFR-003**: Ningún nombre, monto ni documento queda en la URL ni en almacenamiento local legible por scripts. La URL solo lleva identificadores opacos.
 
 ## Contrato HTTP
 
-Consume las operaciones de `004-fondos-roles`, `005-tasas-cambio`, `006-aportes-saldos`, `007-retiros-aprobacion` y `008-historial-notificaciones` de la API. No añade operaciones.
-
-## Decisiones abiertas
-
-- Ninguna bloqueante. El diseño visual final se define en `plan.md`.
+Consume `004-fondos-roles`, `005-tasas-cambio`, `006-aportes-saldos`, `007-retiros-aprobacion`, `008-historial-notificaciones` y `010-nombres-visibles`. No añade operaciones.
 
 ## Criterios de éxito
 
-- **SC-001**: Las tres personas del documento completan su historia de punta a punta.
-- **SC-002**: El saldo de referencia nunca se confunde con el contable en las pruebas de interfaz.
-- **SC-003**: La pantalla de retiro es utilizable en un móvil de 360 px sin desplazamiento horizontal.
+- **SC-001**: Las tres personas completan su historia de punta a punta.
+- **SC-002**: El saldo de referencia siempre lleva la leyenda de estimado.
+- **SC-003**: Las cuatro pantallas se usan a 360 px sin desplazamiento horizontal.

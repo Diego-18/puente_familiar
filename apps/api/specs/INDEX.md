@@ -15,5 +15,6 @@ Ver [`README.md`](README.md) para el flujo y los estados.
 | `007-retiros-aprobacion` | 2026-11-28 | `retiros-aprobacion` | Solicitud, reserva, aprobación y desembolso simulado de retiros (FR-001…FR-009) | `implemented` |
 | `008-historial-notificaciones` | 2026-11-28 | `historial-notificaciones` | Historial de movimientos de solo lectura y avisos dentro de la aplicación (FR-001…FR-007) | `implemented` |
 | `009-documento-identidad-registro` | 2026-11-28 | `documento-identidad-registro` | Documento de identidad (país, tipo y número) en el registro y en las cuentas existentes (FR-001…FR-011) | `implemented` |
+| `010-nombres-visibles` | 2026-11-29 | `nombres-visibles` | Nombre de cada integrante y del fondo en las invitaciones (FR-001…FR-003) | `implemented` |
 
-**Próximo ID disponible: `010`.**
+**Próximo ID disponible: `011`.**

@@ -16,6 +16,12 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** Vuelve a leer la cuenta, por ejemplo tras registrar el documento. */
+  async function reload() {
+    loaded.value = false
+    await load()
+  }
+
   async function login(credentials: Credentials) {
     user.value = (await authService.login(credentials)).user
     loaded.value = true
@@ -30,5 +36,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, loaded, load, login, register, logout }
+  return { user, loaded, load, reload, login, register, logout }
 })

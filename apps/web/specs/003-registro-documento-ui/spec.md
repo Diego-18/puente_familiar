@@ -1,6 +1,6 @@
 # Especificación: Documento de identidad en el registro (web)
 
-**ID de feature**: `003-registro-documento-ui` · **Estado**: `validated` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: web (`pages/registro.vue`, `services/auth.ts`, inicio)
+**ID de feature**: `003-registro-documento-ui` · **Estado**: `implemented` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: web (`pages/registro.vue`, `services/auth.ts`, inicio)
 
 ## Contexto
 

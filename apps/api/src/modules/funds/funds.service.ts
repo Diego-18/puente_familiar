@@ -51,7 +51,12 @@ export interface MemberChanges {
 export interface MemberView {
   member: FundMember;
   document: IdentityDocument;
+  /** Nombre actual de la cuenta (010, FR-001). */
+  name: string;
 }
+
+/** La invitación con el nombre del fondo, para decidir sin ser integrante (010, FR-002). */
+export type InvitationView = FundInvitation & { fundName: string };
 
 export interface Paged<T> {
   items: T[];
@@ -179,7 +184,7 @@ export class FundsService {
     userId: string,
     fundId: string,
     { roles, ...input }: DocumentInput & { roles: FundRole[] },
-  ): Promise<FundInvitation> {
+  ): Promise<InvitationView> {
     await this.requireAdministrator(this.store, fundId, userId);
     const document = parseIdentityDocument(input);
     const invitee = await this.users.findByDocument(document);
@@ -230,33 +235,33 @@ export class FundsService {
       actorId: userId,
       recipients: async () => (invitee ? [invitee.id] : []),
     });
-    return created;
+    return this.toInvitationView(created);
   }
 
   async listFundInvitations(
     userId: string,
     fundId: string,
     query: PageQuery & { status?: InvitationStatus },
-  ): Promise<Paged<FundInvitation>> {
+  ): Promise<Paged<InvitationView>> {
     await this.requireAdministrator(this.store, fundId, userId);
     await this.store.invitations.expireOverdue({ fundId }, new Date().toISOString());
-    return this.paged(await this.store.invitations.list({ fundId }, query), query);
+    return this.pagedInvitations(await this.store.invitations.list({ fundId }, query), query);
   }
 
-  async listMyInvitations(user: User, query: PageQuery): Promise<Paged<FundInvitation>> {
+  async listMyInvitations(user: User, query: PageQuery): Promise<Paged<InvitationView>> {
     const { document } = user;
     if (!document) return this.paged({ items: [], total: 0 }, query);
 
     await this.store.invitations.expireOverdue({ document }, new Date().toISOString());
     const page = await this.store.invitations.list({ document }, { ...query, status: 'pending' });
-    return this.paged(page, query);
+    return this.pagedInvitations(page, query);
   }
 
   async respondInvitation(
     user: User,
     invitationId: string,
     status: InvitationResponse,
-  ): Promise<FundInvitation> {
+  ): Promise<InvitationView> {
     // Se rechaza antes de buscar, para no revelar si la invitación existe (D9).
     if (status !== 'cancelled' && !user.document) {
       throw new ForbiddenException('Registra tu documento para responder invitaciones');
@@ -269,7 +274,7 @@ export class FundsService {
     // Fuera de la transacción: el vencimiento se conserva aunque la respuesta falle.
     await this.store.invitations.expireOverdue({ fundId }, new Date().toISOString());
 
-    return this.store.transaction(fundId, async (repos) => {
+    const answered = await this.store.transaction(fundId, async (repos) => {
       const invitation = await repos.invitations.findById(invitationId);
       if (invitation?.status !== 'pending') {
         throw new ConflictException('La invitación ya no está pendiente');
@@ -291,6 +296,7 @@ export class FundsService {
       });
       return saved;
     });
+    return this.toInvitationView(answered);
   }
 
   /** Aceptar y rechazar: solo el documento invitado. Cancelar: solo el administrador. */
@@ -380,7 +386,22 @@ export class FundsService {
     // Imposible en condiciones normales: sin documento no hay membresía y la
     // cuenta de un integrante no se puede borrar ni quitar su documento.
     if (!user?.document) throw new Error(`Integrante ${member.id} sin cuenta o sin documento`);
-    return { member, document: user.document };
+    return { member, document: user.document, name: user.name };
+  }
+
+  private async toInvitationView(invitation: FundInvitation): Promise<InvitationView> {
+    const fund = await this.store.funds.findById(invitation.fundId);
+    // Imposible: los fondos no se borran.
+    if (!fund) throw new Error(`Invitación ${invitation.id} sin fondo`);
+    return { ...invitation, fundName: fund.name };
+  }
+
+  private async pagedInvitations(
+    { items, total }: Page<FundInvitation>,
+    query: PageQuery,
+  ): Promise<Paged<InvitationView>> {
+    const views = await Promise.all(items.map((item) => this.toInvitationView(item)));
+    return this.paged({ items: views, total }, query);
   }
 
   private auditInvitation({ document, roles, status }: FundInvitation) {

@@ -1,119 +1,60 @@
 # Plan de implementación: Pantallas del fondo familiar
 
-**ID de feature**: `002-fondos-ui` · **Spec**: [`spec.md`](spec.md) · **Fecha**: `2026-11-28`
+**ID de feature**: `002-fondos-ui` · **Spec**: [`spec.md`](spec.md) · **Fecha**: `2026-11-29`
 
 ## Contexto técnico
 
-- Nuxt 4 + Vue 3 + Pinia en `apps/web/app/` (`pages/`, `components/`, `composables/`, `stores/`, `services/`).
-- Consume la API de `004` a `008`. No crea endpoints (constitución §I). Contratos: `apps/api/specs/004-fondos-roles/contracts/openapi.yaml`, `005`, `006`, `007` y `008`.
-- Ya existen `stores/auth.ts`, `services/auth.ts`, `composables/useSubmit.ts`, `components/FormErrors.vue` y el middleware `auth.global.ts` (de `001-auth-ui`).
-- Scripts disponibles en `apps/web`: `typecheck` y `build`. No hay runner de pruebas.
+- Nuxt 4 + Vue 3 + Pinia en `apps/web`. El token de sesión vive en una cookie `httpOnly` (`001`): el navegador nunca llama a la API directamente.
+- Contratos consumidos: `004` a `008` y `010`.
 
 ## Constitution check
 
 | Principio | Estado | Justificación |
 | --- | --- | --- |
-| I. SDD | ✅ | Spec validada; sin endpoints nuevos. |
-| II. REST | ✅ | La web no define rutas HTTP. |
-| III. Contratos | ✅ | Referencia los contratos de la API; no inventa tipos HTTP. |
-| IV. Seguridad | ⚠️ | Ver *Complexity tracking*: la interfaz solo oculta acciones; la API valida. El documento no va en URL ni en `localStorage`. |
-| V. Calidad | ⚠️ | Ver *Complexity tracking*: `apps/web` no tiene runner de pruebas. Se añade Vitest. |
+| I. SDD | ✅ | Spec revisada antes del código. |
+| II/III. Contratos | ✅ | Sin operaciones nuevas en la API; el servidor de la web solo las reenvía. |
+| IV. Seguridad | ✅ | Lista cerrada de rutas reenviables; cuerpos solo JSON; cookie `sameSite=strict`. La API valida cada acción. |
+| V. Calidad | ⚠️ | Ver *Complexity tracking*. |
 
-## Investigación / decisiones
+## Decisiones
 
-- **D1. Dinero como entero en la interfaz**: los montos llegan en centavos. El formato se hace con `Intl.NumberFormat` según la moneda, sin aritmética en punto flotante (R4).
-- **D2. Clave de idempotencia por intento**: `useIdempotencyKey` genera un UUID (`crypto.randomUUID()`) al abrir el formulario de aporte, retiro o desembolso. Un reintento del mismo envío reutiliza la clave (R5). Si cambia el cuerpo, se genera otra.
-- **D3. Sin datos sensibles en almacenamiento local**: nada del fondo se guarda en `localStorage` ni en la URL (NFR-003 de la spec). El estado vive en Pinia y se pierde al recargar.
-- **D4. Permisos en la interfaz**: los botones se muestran según `permissions` que devuelve la API. El servidor vuelve a validar cada acción.
-- **D5. Estimación frente a cifra final**: la pantalla de retiro muestra "estimado" hasta la aprobación; después muestra la tasa fijada (`007`, D1).
-- **D6. Atribución de tasas**: cada pantalla con conversiones muestra el texto y el enlace que devuelve la API (`attribution`), sin texto fijo en el código (FR-007).
-- **D7. Mobile-first** (NFR-001): una columna por debajo de 640 px; formularios con etiquetas visibles y foco visible.
-
-## Modelo de estado (Pinia)
-
-| Store | Estado | Acciones |
-| --- | --- | --- |
-| `stores/funds.ts` | lista de fondos, fondo actual, integrantes, permisos del usuario en el fondo | `loadFunds`, `loadFund`, `invite`, `updateMember`, `removeMember` |
-| `stores/ledger.ts` | saldos, aportes, movimientos | `loadBalances`, `loadContributions`, `loadMovements` |
-| `stores/withdrawals.ts` | solicitudes del fondo | `loadWithdrawals`, `request`, `decide`, `disburse` |
-| `stores/notifications.ts` | avisos y contador de no leídos | `loadUnread`, `markRead` |
-
-## Componentes, composables y páginas
-
-- **Composables**: `useMoney` (D1), `useIdempotencyKey` (D2), `useSubmit` (ya existe; evita doble envío, FR-008), `useRateAttribution` (D6).
-- **Componentes**: `BalanceCard` (saldo contable y de referencia con etiquetas distintas, FR-002, FR-003), `ReferenceEstimate` (leyenda de estimado, FR-004), `SimulatedBadge` (FR-006), `MaskedDocument`, `MemberList`, `MovementList`, `NotificationBell`, `FormErrors` (ya existe).
-- **Páginas** (`app/pages/fondos/`):
-  - `index.vue`: lista de fondos e invitaciones pendientes (FR-001).
-  - `nuevo.vue`: crear fondo (Historia 1).
-  - `[fundId]/index.vue`: detalle con saldos (Historia 2).
-  - `[fundId]/aportar.vue`: aporte con moneda y monto (Historia 2).
-  - `[fundId]/retiros/nuevo.vue`: solicitud con estimado (Historia 3).
-  - `[fundId]/retiros/[withdrawalId].vue`: detalle; aprobar o rechazar solo con permiso (FR-005).
-  - `[fundId]/integrantes.vue`: invitar por país, tipo y número; roles y permisos (FR-009).
-  - `[fundId]/historial.vue`: movimientos filtrables (Historia 4).
-  - `notificaciones.vue`: avisos y marcado de leído (Historia 4).
-
-## Contratos
-
-- No se crea ningún contrato nuevo. Esta feature consume `004` a `008`.
-- Tipos compartidos: se definen en `packages/shared` solo si la API y la web los usan; los que son solo de la interfaz quedan en `app/`.
-
-## Impacto en módulos existentes
-
-- `001-auth-ui` (`pages/registro.vue`): el registro debe pedir país, tipo y número de documento, porque `009` lo exige. **Esta spec no lo cubre**: se necesita la spec web `003` antes de desplegar `009`.
-- `stores/auth.ts` y `middleware/auth.global.ts`: se reutilizan sin cambios.
-
-## Riesgos
-
-| Riesgo | Probabilidad | Impacto | Mitigación |
-| --- | --- | --- | --- |
-| R1. Confundir saldo de referencia con dinero disponible | Media | Alto | `BalanceCard` con etiquetas separadas y prueba de SC-002. |
-| R2. Doble envío de un aporte o retiro | Media | Alto | `useSubmit` más clave de idempotencia (D2). |
-| R3. La interfaz muestra acciones que la API rechaza | Media | Bajo | La API responde `403`; la interfaz muestra el motivo (FR-008). |
-| R4. Registro desactualizado frente a `009` | Alta | Alto | Spec web `003` antes de desplegar `009`. |
+- **D1. Un solo reenvío** (`server/api/[...path].ts`) con lista cerrada (`server/utils/proxy.ts`). Alternativa rechazada: un archivo por operación (unas veinte copias iguales). `sessions` y `registrations` quedan fuera para que el token nunca llegue al navegador.
+- **D2. Sin stores nuevos**: la pantalla del fondo carga sus datos con `useFund`. Nada se comparte entre pantallas salvo el contador de avisos (`useState`). Alternativa rechazada: cuatro stores para estado de una sola pantalla.
+- **D3. Datos del fondo solo en el navegador** (`onMounted`): formato local de montos y fechas sin diferencias de hidratación (NFR-002).
+- **D4. Dinero como entero**: se formatea y se lee en `app/utils/money.ts` sin coma flotante.
+- **D5. Clave de idempotencia por intento**: la misma mientras no cambie el cuerpo; nueva tras un envío correcto (FR-008).
+- **D6. Acciones según permisos** calculadas en `app/utils/funds.ts` (FR-005, FR-013).
+- **D7. Atribución** desde la respuesta de la API (FR-007).
+- **D8. Sin permisos de ver saldo de referencia**: si no hay tasas (`503`), se muestra solo el contable.
 
 ## Estructura de archivos
 
 ```
-apps/web/app/
-├── pages/fondos/                       # páginas de la sección anterior
-├── components/funds/                   # BalanceCard, ReferenceEstimate, SimulatedBadge, MaskedDocument, MemberList, MovementList
-├── components/notifications/           # NotificationBell
-├── composables/
-│   ├── useMoney.ts
-│   ├── useIdempotencyKey.ts
-│   └── useRateAttribution.ts
-├── stores/
-│   ├── funds.ts
-│   ├── ledger.ts
-│   ├── withdrawals.ts
-│   └── notifications.ts
-└── services/
-    ├── funds.ts                        # cliente HTTP, sin lógica de negocio
-    ├── ledger.ts
-    ├── withdrawals.ts
-    ├── notifications.ts
-    └── rates.ts
+apps/web/
+├── server/api/[...path].ts · server/utils/proxy.ts
+├── shared/types/funds.ts
+└── app/
+    ├── utils/{money,funds,documents}.ts (+ __tests__)
+    ├── services/funds.ts
+    ├── composables/useFund.ts
+    ├── components/{BalanceCard,ContributeForm,WithdrawForm,WithdrawalList,MovementList,DocumentFields}.vue
+    └── pages/{index,avisos}.vue · pages/fondos/[fundId]/{index,integrantes}.vue
 ```
 
-## Fases de implementación
+## Riesgos
 
-1. Servicios HTTP y tipos.
-2. Composables, con pruebas primero (`useMoney`, `useIdempotencyKey`).
-3. Stores.
-4. Componentes y páginas, en el orden de las historias de la spec.
-5. Verificación: `npm run typecheck` y `npm run build`, más las pruebas de composables y stores.
+| Riesgo | Mitigación |
+| --- | --- |
+| Confundir referencia con dinero disponible | Un solo componente de saldo, siempre con la leyenda. |
+| Doble envío | `useSubmit` más clave de idempotencia. |
+| El reenvío expone rutas de más | Lista cerrada con pruebas. |
 
 ## Complexity tracking
 
-| Violación | Por qué se necesita | Alternativa rechazada | Validada por |
-| --- | --- | --- | --- |
-| §V. Calidad: `apps/web` no tiene runner de pruebas | Sin pruebas automatizadas, los FR de la interfaz no tienen verificación (constitución §V). | Verificar solo a mano: no cumple §V. | Agente (certeza ≥ 80 %). Se añade Vitest como dependencia de desarrollo de `apps/web`. |
-| §IV. Seguridad: la interfaz oculta acciones que la API también valida | La interfaz debe mostrar solo lo que el usuario puede hacer. | Mostrar todo y dejar que la API rechace: peor experiencia y más errores. | Agente. La validación real está en la API (D4). |
+| Violación | Por qué | Alternativa rechazada |
+| --- | --- | --- |
+| §V: sin pruebas automatizadas de componentes | La lógica verificable vive en `utils` con pruebas; las pantallas se comprueban en el navegador. | Añadir un runner de componentes: dependencia nueva sin pedirla. |
 
 ## Verificación
 
-- `npm run typecheck` y `npm run build` en `apps/web` en verde.
-- Pruebas de `useMoney`, `useIdempotencyKey`, `useRateAttribution` y de los stores (Vitest).
-- Recorrido manual de las tres historias con Carlos, María y Andrea en la demo.
-- Revisión de que ningún dato del fondo aparece en la URL ni en `localStorage`.
+`npm run typecheck`, `npm test`, `npm run build` y recorrido en el navegador (360 px y escritorio) contra la API en memoria.

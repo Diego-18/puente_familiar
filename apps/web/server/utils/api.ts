@@ -2,6 +2,8 @@ import type { H3Event } from 'h3'
 
 const SESSION_COOKIE = 'session'
 
+export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
 const cookieOptions = () => ({
   httpOnly: true,
   sameSite: 'strict' as const,
@@ -29,15 +31,21 @@ export async function readJsonBody(event: H3Event) {
 export async function callApi<T>(
   event: H3Event,
   path: string,
-  options: { method?: 'GET' | 'POST' | 'DELETE'; body?: Record<string, unknown>; token?: string } = {},
+  options: {
+    method?: ApiMethod
+    body?: Record<string, unknown>
+    query?: Record<string, unknown>
+    headers?: Record<string, string>
+    token?: string
+  } = {},
 ): Promise<T> {
   const { apiBaseUrl } = useRuntimeConfig(event)
-  const { token, ...request } = options
+  const { token, headers, ...request } = options
 
   try {
     return (await $fetch(path, {
       baseURL: apiBaseUrl,
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      headers: { ...headers, ...(token && { Authorization: `Bearer ${token}` }) },
       ...request,
     })) as T
   } catch (error) {

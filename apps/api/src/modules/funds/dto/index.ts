@@ -16,13 +16,12 @@ import { PaginationMetaDto, PaginationQueryDto } from '../../../common/dto/pagin
 import { Optional } from '../../../common/utils/optional';
 import { Trim } from '../../../common/utils/trim';
 import { DocumentDto, MaskedDocumentDto } from '../../users/dto';
-import type { MemberView } from '../funds.service';
+import type { InvitationView, MemberView } from '../funds.service';
 import {
   FUND_ROLES,
   INVITATION_RESPONSES,
   INVITATION_STATUSES,
   type Fund,
-  type FundInvitation,
   type FundRole,
   type InvitationResponse,
   type InvitationStatus,
@@ -111,17 +110,19 @@ export class MemberResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) fundId!: string;
   @ApiProperty({ format: 'uuid' }) userId!: string;
+  @ApiProperty({ minLength: 2, maxLength: 100 }) name!: string;
   @ApiProperty({ enum: FUND_ROLES, isArray: true }) roles!: FundRole[];
   @ApiProperty({ type: PermissionsDto }) permissions!: PermissionsDto;
   @ApiProperty({ type: MaskedDocumentDto }) document!: MaskedDocumentDto;
   @ApiProperty({ format: 'date-time' }) joinedAt!: string;
 
-  static from({ member, document }: MemberView): MemberResponseDto {
+  static from({ member, document, name }: MemberView): MemberResponseDto {
     const { id, fundId, userId, roles, permissions, joinedAt } = member;
     return Object.assign(new MemberResponseDto(), {
       id,
       fundId,
       userId,
+      name,
       roles,
       permissions,
       document: MaskedDocumentDto.from(document),
@@ -133,6 +134,7 @@ export class MemberResponseDto {
 export class InvitationResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) fundId!: string;
+  @ApiProperty({ minLength: 1, maxLength: 120 }) fundName!: string;
   @ApiProperty({ type: MaskedDocumentDto }) document!: MaskedDocumentDto;
   @ApiProperty({ enum: FUND_ROLES, isArray: true }) roles!: FundRole[];
   @ApiProperty({ enum: INVITATION_STATUSES }) status!: InvitationStatus;
@@ -140,11 +142,12 @@ export class InvitationResponseDto {
   @ApiProperty({ format: 'date-time' }) expiresAt!: string;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) respondedAt!: string | null;
 
-  static from(invitation: FundInvitation): InvitationResponseDto {
-    const { id, fundId, roles, status, createdAt, expiresAt, respondedAt } = invitation;
+  static from(invitation: InvitationView): InvitationResponseDto {
+    const { id, fundId, fundName, roles, status, createdAt, expiresAt, respondedAt } = invitation;
     return Object.assign(new InvitationResponseDto(), {
       id,
       fundId,
+      fundName,
       document: MaskedDocumentDto.from(invitation.document),
       roles,
       status,

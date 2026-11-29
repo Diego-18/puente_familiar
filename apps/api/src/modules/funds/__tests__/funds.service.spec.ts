@@ -125,6 +125,32 @@ describe('FundsService', () => {
         ]),
       );
     });
+
+    it('010 FR-001: cada integrante trae el nombre de su cuenta', async () => {
+      const fund = await createFund();
+      const member = await join(fund.id, carlos);
+
+      const { items } = await service.listMembers(maria.id, fund.id, PAGE);
+      const updated = await service.updateMember(maria.id, fund.id, member.id, {
+        roles: ['beneficiary'],
+      });
+
+      expect(items.map(({ name }) => name).sort()).toEqual(['carlos', 'maria']);
+      expect(updated.name).toBe('carlos');
+    });
+
+    it('010 FR-002: cada invitación trae el nombre del fondo', async () => {
+      const fund = await createFund();
+      const created = await invite(fund.id, carlos);
+
+      const mine = await service.listMyInvitations(carlos, PAGE);
+      const byFund = await service.listFundInvitations(maria.id, fund.id, PAGE);
+      const answered = await service.respondInvitation(carlos, created.id, 'accepted');
+
+      for (const invitation of [created, mine.items[0], byFund.items[0], answered]) {
+        expect(invitation.fundName).toBe('Fondo familiar');
+      }
+    });
   });
 
   describe('invitaciones', () => {

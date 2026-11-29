@@ -40,6 +40,7 @@ describe('Invitaciones (e2e, 004)', () => {
 
       expect(response.body).toMatchObject({
         fundId,
+        fundName: 'Fondo familiar',
         status: 'pending',
         roles: ['beneficiary'],
         respondedAt: null,
@@ -109,6 +110,8 @@ describe('Invitaciones (e2e, 004)', () => {
       const other = await api(app, andrea.token).get('/invitations').expect(200);
 
       expect(mine.body.data.map((item: { id: string }) => item.id)).toEqual([id]);
+      expect(mine.body.data[0].fundName).toBe('Fondo familiar');
+      expect(JSON.stringify(mine.body)).not.toContain(maria.email);
       expect(other.body.data).toEqual([]);
     });
 
@@ -126,6 +129,7 @@ describe('Invitaciones (e2e, 004)', () => {
       const response = await respond(carlos, id, 'accepted').expect(200);
 
       expect(response.body.status).toBe('accepted');
+      expect(response.body.fundName).toBe('Fondo familiar');
       expect(response.body.respondedAt).toEqual(expect.any(String));
       await api(app, carlos.token).get(`/funds/${fundId}`).expect(200);
     });

@@ -29,8 +29,7 @@ import {
   QueryInvitationsDto,
   UpdateInvitationDto,
 } from './dto';
-import { FundsService, type Paged } from './funds.service';
-import type { FundInvitation } from './funds.types';
+import { FundsService, type InvitationView, type Paged } from './funds.service';
 
 @ApiTags('Invitations')
 @ApiBearerAuth()
@@ -94,7 +93,7 @@ export class InvitationsController {
     );
   }
 
-  private toList({ items, meta }: Paged<FundInvitation>): InvitationListResponseDto {
+  private toList({ items, meta }: Paged<InvitationView>): InvitationListResponseDto {
     return { data: items.map((item) => InvitationResponseDto.from(item)), meta };
   }
 }
