@@ -24,7 +24,7 @@ describe('UserDocumentService', () => {
 
   beforeEach(async () => {
     repository = new InMemoryUserRepository();
-    usage = { isInUse: jest.fn().mockResolvedValue(false) };
+    usage = { isInUse: jest.fn().mockResolvedValue(false), hasFundRecords: jest.fn() };
     service = new UserDocumentService(repository, usage);
     ana = await repository.create({ email: 'ana@example.com', name: 'Ana', role: 'member' });
   });

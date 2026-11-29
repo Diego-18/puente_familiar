@@ -27,7 +27,10 @@ describe('AuthService', () => {
   let service: AuthService;
 
   beforeEach(() => {
-    users = new UsersService(new InMemoryUserRepository());
+    users = new UsersService(new InMemoryUserRepository(), {
+      isInUse: async () => false,
+      hasFundRecords: async () => false,
+    });
     credentials = new InMemoryCredentialRepository();
     service = new AuthService(
       users,

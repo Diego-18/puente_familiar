@@ -57,6 +57,7 @@ export interface UserRepository {
   findAll(query: FindUsersQuery): Promise<PaginatedUsers>;
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
+  findByDocument(document: IdentityDocument): Promise<User | null>;
   create(data: CreateUserData): Promise<User>;
   replace(id: string, data: ReplaceUserData): Promise<User | null>;
   update(id: string, data: UpdateUserData): Promise<User | null>;
@@ -100,6 +101,11 @@ export class InMemoryUserRepository implements UserRepository {
   async findByEmail(email: string): Promise<User | null> {
     const normalized = email.trim().toLowerCase();
     const user = [...this.users.values()].find((candidate) => candidate.email === normalized);
+    return user ? { ...user } : null;
+  }
+
+  async findByDocument(document: IdentityDocument): Promise<User | null> {
+    const user = this.withDocument(document);
     return user ? { ...user } : null;
   }
 
@@ -164,13 +170,16 @@ export class InMemoryUserRepository implements UserRepository {
   }
 
   private ensureDocumentFree(document: IdentityDocument, exceptId?: string): void {
-    const taken = [...this.users.values()].some(
+    const owner = this.withDocument(document);
+    if (owner && owner.id !== exceptId) throw new DuplicateDocumentError();
+  }
+
+  private withDocument(document: IdentityDocument): User | undefined {
+    return [...this.users.values()].find(
       (user) =>
-        user.id !== exceptId &&
         user.document?.country === document.country &&
         user.document.documentType === document.documentType &&
         user.document.documentNumber === document.documentNumber,
     );
-    if (taken) throw new DuplicateDocumentError();
   }
 }

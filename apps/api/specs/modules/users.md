@@ -25,7 +25,7 @@ Prefijo global `/api/v1`. Los endpoints de salud viven fuera del prefijo
 | `GET` | `/users/:id` | `200` documento raíz | `400` UUID malformado, `404` inexistente |
 | `PUT` | `/users/:id` | `200` reemplazo completo | `400`, `404`, `409`, `422` |
 | `PATCH` | `/users/:id` | `200` actualización parcial | `400`, `404`, `409`, `422` cuerpo vacío |
-| `DELETE` | `/users/:id` | `204` sin cuerpo | `400`, `404` |
+| `DELETE` | `/users/:id` | `204` sin cuerpo | `400`, `404`, `409` con registros en fondos |
 | `PUT` | `/users/:userId/document` | `200` usuario | `400`, `401`, `403`, `409` en uso, `422`, `429` |
 
 ## Estructura y dependencias
@@ -45,7 +45,8 @@ Prefijo global `/api/v1`. Los endpoints de salud viven fuera del prefijo
   titular registra o corrige su documento; no requiere rol `admin`.
 - Catálogo y formatos en `common/documents/`. Las respuestas solo muestran los
   últimos cuatro caracteres.
-- `DocumentUsagePort` responde hoy siempre `false`; `004` aporta el adaptador real.
+- `DocumentUsagePort` lo implementa `funds` (`004`): bloquea la corrección de un
+  documento en uso y el borrado de cuentas con registros en fondos.
 - Los formatos por país deben confirmarse con la fuente oficial antes de producción.
 
 ## Reglas vigentes

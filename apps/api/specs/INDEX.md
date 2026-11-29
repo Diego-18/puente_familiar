@@ -9,7 +9,7 @@ Ver [`README.md`](README.md) para el flujo y los estados.
 | `001-users-crud` | 2026-11-28 | `users-crud` | CRUD de usuarios: recurso de referencia del scaffold (FR-001…FR-010) | `implemented` |
 | `002-auth` | 2026-11-28 | `auth` | Registro abierto, sesiones y acceso a `/users` solo para administradores (FR-001…FR-010) | `in-progress` |
 | `003-database-persistence` | 2026-11-28 | `database-persistence` | Usuarios, credenciales y sesiones persistentes en PostgreSQL (Neon) con Prisma (FR-001…FR-006) | `implemented` |
-| `004-fondos-roles` | 2026-11-28 | `fondos-roles` | Fondos familiares, invitaciones, integrantes y roles por fondo (FR-001…FR-011) | `tasked` |
+| `004-fondos-roles` | 2026-11-28 | `fondos-roles` | Fondos familiares, invitaciones, integrantes y roles por fondo (FR-001…FR-011) | `implemented` |
 | `005-tasas-cambio` | 2026-11-28 | `tasas-cambio` | Tasas de referencia diarias (open.er-api.com) para USD, EUR, COP, ARS, MXN y BRL (FR-001…FR-008) | `tasked` |
 | `006-aportes-saldos` | 2026-11-28 | `aportes-saldos` | Aportes internacionales, saldo contable y saldo de referencia (FR-001…FR-007) | `tasked` |
 | `007-retiros-aprobacion` | 2026-11-28 | `retiros-aprobacion` | Solicitud, reserva, aprobación y desembolso simulado de retiros (FR-001…FR-009) | `tasked` |

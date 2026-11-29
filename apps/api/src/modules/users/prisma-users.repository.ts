@@ -58,6 +58,11 @@ export class PrismaUserRepository implements UserRepository {
     return row && this.toUser(row);
   }
 
+  async findByDocument(document: IdentityDocument): Promise<User | null> {
+    const row = await this.prisma.user.findFirst({ where: { ...document } });
+    return row && this.toUser(row);
+  }
+
   async create({ document, ...data }: CreateUserData): Promise<User> {
     const now = new Date();
     try {
