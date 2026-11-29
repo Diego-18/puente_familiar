@@ -1,0 +1,33 @@
+# Variables de entorno: nunca versionar archivos con datos reales.
+# .env.example SÍ se versiona (estructura de variables, sin valores reales).
+.env
+.env.*
+!.env.example
+
+# Dependencias
+node_modules/
+vendor/
+
+# Builds / artefactos
+dist/
+build/
+out/
+.nuxt/
+.output/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# Editores / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Configuración local de Claude Code
+.claude/launch.json

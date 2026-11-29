@@ -1,0 +1,15 @@
+{
+  "name": "proyecto",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monorepo: API NestJS + frontend Nuxt 3 (dependencias independientes por app)",
+  "scripts": {
+    "install:all": "npm install --prefix apps/api && npm install --prefix apps/web",
+    "dev:api": "npm --prefix apps/api run start:dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "test:all:api": "npm --prefix apps/api run test:all"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

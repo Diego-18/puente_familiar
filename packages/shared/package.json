@@ -1,0 +1,8 @@
+{
+  "name": "@proyecto/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tipos y contratos compartidos entre apps/api y apps/web",
+  "main": "index.ts",
+  "types": "index.ts"
+}
