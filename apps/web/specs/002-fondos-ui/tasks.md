@@ -10,7 +10,7 @@
   - Depende de: `004/T032`, `005/T016`, `006/T019`, `007/T019`, `008/T017`
   - Archivo(s): —
   - Criterio de listo: los endpoints responden según su contrato en la demo.
-- [ ] T002 Añadir Vitest como dependencia de desarrollo de `apps/web` (desviación de §V)
+- [x] T002 Añadir Vitest como dependencia de desarrollo de `apps/web` (desviación de §V)
   - Depende de: —
   - Archivo(s): `apps/web/package.json`, `apps/web/vitest.config.ts`
   - Criterio de listo: `npx vitest run` ejecuta sin pruebas y termina en verde.
