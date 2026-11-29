@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { DOCUMENT_USAGE_PORT } from '../document-usage.port';
 import { CreateUserDto, QueryUsersDto, ReplaceUserDto, UpdateUserDto } from '../dto';
 import {
   DuplicateEmailError,
@@ -15,9 +16,16 @@ describe('UsersService', () => {
   let service: UsersService;
   let repository: UserRepository;
 
+  const usage = { isInUse: jest.fn(), hasFundRecords: jest.fn() };
+
   beforeEach(async () => {
+    usage.hasFundRecords.mockReset().mockResolvedValue(false);
     const moduleRef = await Test.createTestingModule({
-      providers: [UsersService, { provide: USER_REPOSITORY, useClass: InMemoryUserRepository }],
+      providers: [
+        UsersService,
+        { provide: USER_REPOSITORY, useClass: InMemoryUserRepository },
+        { provide: DOCUMENT_USAGE_PORT, useValue: usage },
+      ],
     }).compile();
 
     service = moduleRef.get(UsersService);
@@ -34,6 +42,14 @@ describe('UsersService', () => {
     expect(user.name).toBe('Ana López');
     expect(user.role).toBe('member');
     expect(user.createdAt).toBe(user.updatedAt);
+  });
+
+  it('no borra una cuenta con registros en fondos (004, FR-009)', async () => {
+    const user = await service.create(validPayload);
+    usage.hasFundRecords.mockResolvedValue(true);
+
+    await expect(service.remove(user.id)).rejects.toThrow(ConflictException);
+    await expect(service.findOne(user.id)).resolves.toMatchObject({ id: user.id });
   });
 
   it('rechaza un email duplicado aunque cambie la case (FR-002)', async () => {

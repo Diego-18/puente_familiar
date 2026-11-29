@@ -101,6 +101,23 @@ La migración con el índice parcial se escribe a mano y se añade a la migraci�
 | --- | --- | --- | --- |
 | Módulo `funds` en lugar de `families` (`docs/architecture-review.md` §2.1 asigna miembros a `Families`) | La spec modela fondo y membresía como una sola unidad: un integrante pertenece a un fondo. Separarlos obligaría a un módulo que solo guarda una referencia al fondo y a una doble consulta en cada permiso. | Módulo `families` para miembros y `funds` para el fondo: rechazada por duplicar la pertenencia y la validación de permisos. | Agente (certeza ≥ 80 %). Revisar al cerrar el MVP si el límite de seis módulos sigue siendo válido. |
 
+## Revisiones durante la implementación (2026-11-28)
+
+| Cambio | Motivo | Validado por |
+| --- | --- | --- |
+| Se permiten varios administradores; solo se impide quedar sin ninguno | La spec decía «exactamente uno» y plan, modelo y T018 «al menos uno» | Usuario |
+| Crear un fondo sin documento responde `422` | El contrato exige documento en cada integrante | Usuario |
+| Migración y pruebas de base en Neon | Docker no disponible | Usuario |
+| Puertos bajo un único token `FUND_STORE` | Comparten transacción y bloqueo de fila | Agente |
+| `DELETE /users/{id}` responde `409` si la cuenta tiene registros en fondos; se añade a su contrato (`001`) | `ON DELETE RESTRICT` del modelo de datos habría producido un `500`. Sustituye a «no cambia su CRUD ni sus contratos» | Agente |
+| `FundsStoreModule` aparte | `users` consulta los fondos sin crear un ciclo entre módulos | Agente |
+| El vencimiento automático no genera evento de auditoría | No tiene actor y no es un cambio de rol ni de membresía (NFR-002) | Agente |
+| Quitar un rol retira solo sus permisos; añadirlo los activa | Concreta D2 sin perder ajustes del administrador | Agente |
+| E2E en `apps/api/test/` y seed en `src/seed/` | Convención del repo; en `src/modules` los apoyos entrarían al build | Agente |
+
+Pendiente: declarar `DEMO_PASSWORD` en `apps/api/.env.example` (constitución §IV); la
+sesión del agente no tiene acceso a ese archivo.
+
 ## Verificación
 
 - `npm run test:all` en `apps/api/` en verde (typecheck, lint, unitarias, E2E, build).

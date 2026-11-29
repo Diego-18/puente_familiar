@@ -1,6 +1,6 @@
 # Especificación: Fondos familiares, integrantes y roles
 
-**ID de feature**: `004-fondos-roles` · **Estado**: `tasked` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `funds` (nuevo), `users`, `auth`
+**ID de feature**: `004-fondos-roles` · **Estado**: `implemented` · **Creada**: `2026-11-28` · **Módulos/áreas afectadas**: `funds` (nuevo), `users`, `auth`
 
 ## Contexto
 
@@ -19,7 +19,7 @@ permisos. Los aportes, retiros e historial se especifican en `005` a `008`.
 - Registro de aportes, saldos y tasas (`005`, `006`).
 - Solicitudes, aprobaciones y desembolsos (`007`).
 - Historial y notificaciones (`008`).
-- Varios administradores, aprobación por montos y límites preaprobados: quedan para después del MVP.
+- Reglas de aprobación entre varios administradores, aprobación por montos y límites preaprobados: quedan para después del MVP.
 - Invitar por correo electrónico: se descarta por seguridad. La identificación de personas es por número de cédula.
 - Verificar la cédula contra un registro oficial: en el MVP la cédula es un dato declarado (ver Decisiones abiertas).
 
@@ -42,7 +42,7 @@ permisos. Los aportes, retiros e historial se especifican en `005` a `008`.
 
 ### Historia 3 — Proteger el control del fondo (P2)
 
-- El fondo siempre tiene exactamente un administrador en el MVP. No se puede quitar el último.
+- El fondo siempre tiene al menos un administrador. No se puede quitar el último.
 - Un administrador no puede quitarse a sí mismo sin dejar otro administrador asignado.
 
 ## Requisitos funcionales
@@ -78,6 +78,9 @@ permisos. Los aportes, retiros e historial se especifican en `005` a `008`.
 Se define en `plan.md` y `contracts/openapi.yaml`. Convenciones de `CLAUDE.md`: prefijo `/api/v1`, errores RFC 7807, `{ data, meta }`, paginación `page`/`limit`.
 
 ## Decisiones abiertas
+
+- **Número de administradores: resuelto por el usuario (2026-11-28).** Al menos uno; se permiten varios. Sustituye a «exactamente uno».
+- **Cuenta sin documento: resuelto por el usuario (2026-11-28).** No puede crear un fondo; el alta se rechaza (`422`) pidiendo registrar el documento.
 
 - **Documento de identidad en las cuentas.** Lo añade `009-documento-identidad-registro`, ya validada. Su implementación es prerrequisito de esta feature.
 - **Documento transfronterizo: resuelto.** La cuenta guarda país, tipo y número (decisión del usuario, 2026-11-28). El catálogo de tipos por país está en `009`.

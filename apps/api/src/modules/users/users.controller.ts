@@ -109,6 +109,7 @@ export class UsersController {
   @ApiOperation({ summary: 'Eliminar un usuario' })
   @ApiNoContentResponse({ description: 'Usuario eliminado' })
   @ApiNotFoundResponse({ description: 'Usuario no encontrado' })
+  @ApiConflictResponse({ description: 'La cuenta tiene registros en fondos' })
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.usersService.remove(id);
   }

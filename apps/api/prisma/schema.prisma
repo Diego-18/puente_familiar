@@ -35,6 +35,11 @@ model User {
   credential Credential?
   sessions   Session[]
 
+  fundsCreated    Fund[]
+  memberships     FundMember[]
+  invitationsSent FundInvitation[]
+  auditEvents     AuditEvent[]
+
   @@unique([country, documentType, documentNumber])
   @@map("users")
 }
@@ -56,4 +61,86 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+/// Las restricciones `CHECK` y el índice único parcial de invitaciones viven en
+/// la migración SQL: el esquema de Prisma no los expresa.
+model Fund {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(120)
+  baseCurrency String   @default("USD") @map("base_currency") @db.Char(3)
+  createdBy    String   @map("created_by") @db.Uuid
+  createdAt    DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @map("updated_at") @db.Timestamptz(3)
+
+  creator     User             @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  members     FundMember[]
+  invitations FundInvitation[]
+  auditEvents AuditEvent[]
+
+  @@index([createdBy])
+  @@map("funds")
+}
+
+model FundMember {
+  id                             String    @id @default(uuid()) @db.Uuid
+  fundId                         String    @map("fund_id") @db.Uuid
+  userId                         String    @map("user_id") @db.Uuid
+  roles                          String[]
+  canContribute                  Boolean   @default(false) @map("can_contribute")
+  canRequestWithdrawal           Boolean   @default(false) @map("can_request_withdrawal")
+  canApproveWithdrawal           Boolean   @default(false) @map("can_approve_withdrawal")
+  canViewIndividualContributions Boolean   @default(false) @map("can_view_individual_contributions")
+  status                         String
+  joinedAt                       DateTime  @map("joined_at") @db.Timestamptz(3)
+  removedAt                      DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  fund Fund @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([fundId, userId])
+  @@index([userId, status])
+  @@index([fundId, status])
+  @@map("fund_members")
+}
+
+model FundInvitation {
+  id             String    @id @default(uuid()) @db.Uuid
+  fundId         String    @map("fund_id") @db.Uuid
+  country        String    @db.Char(2)
+  documentType   String    @map("document_type") @db.VarChar(8)
+  documentNumber String    @map("document_number") @db.VarChar(32)
+  roles          String[]
+  status         String
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @map("created_at") @db.Timestamptz(3)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  respondedAt    DateTime? @map("responded_at") @db.Timestamptz(3)
+
+  fund    Fund @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([country, documentType, documentNumber, status])
+  @@index([fundId, status])
+  @@map("fund_invitations")
+}
+
+/// Solo inserciones (NFR-002); lo leerá `008`.
+model AuditEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String   @map("actor_user_id") @db.Uuid
+  fundId      String?  @map("fund_id") @db.Uuid
+  action      String   @db.VarChar(64)
+  entity      String   @db.VarChar(32)
+  entityId    String   @map("entity_id") @db.Uuid
+  before      Json?
+  after       Json?
+  createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+
+  actor User  @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  fund  Fund? @relation(fields: [fundId], references: [id], onDelete: Restrict)
+
+  @@index([fundId, createdAt])
+  @@index([actorUserId])
+  @@map("audit_events")
 }

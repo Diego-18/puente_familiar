@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { IdentityDocument } from '../../common/documents/document-catalog';
 import type { PaginationMetaDto } from '../../common/dto/pagination.dto';
+import { DOCUMENT_USAGE_PORT, type DocumentUsagePort } from './document-usage.port';
 import { CreateUserDto, QueryUsersDto, ReplaceUserDto, UpdateUserDto } from './dto';
 import { documentTaken } from './identity-document';
 import {
@@ -16,7 +17,10 @@ const EMAIL_TAKEN = 'Ya existe un usuario con ese email';
 
 @Injectable()
 export class UsersService {
-  constructor(@Inject(USER_REPOSITORY) private readonly repository: UserRepository) {}
+  constructor(
+    @Inject(USER_REPOSITORY) private readonly repository: UserRepository,
+    @Inject(DOCUMENT_USAGE_PORT) private readonly usage: DocumentUsagePort,
+  ) {}
 
   /** El documento solo llega desde el registro; el alta por administrador no lo pide. */
   async create(dto: CreateUserDto, document?: IdentityDocument): Promise<User> {
@@ -60,6 +64,10 @@ export class UsersService {
     return this.repository.findByEmail(this.normalizeEmail(email));
   }
 
+  findByDocument(document: IdentityDocument): Promise<User | null> {
+    return this.repository.findByDocument(document);
+  }
+
   async replace(id: string, dto: ReplaceUserDto): Promise<User> {
     await this.findOne(id);
 
@@ -94,6 +102,10 @@ export class UsersService {
   }
 
   async remove(id: string): Promise<void> {
+    // El historial de los fondos conserva a sus integrantes (004, FR-009).
+    if (await this.usage.hasFundRecords(id)) {
+      throw new ConflictException('No se puede eliminar una cuenta con registros en fondos');
+    }
     const deleted = await this.repository.remove(id);
     if (!deleted) {
       throw new NotFoundException('No existe un usuario con el id indicado');
