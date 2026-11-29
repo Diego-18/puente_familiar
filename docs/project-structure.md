@@ -7,7 +7,7 @@
 ## Árbol objetivo (monorepo)
 
 ```
-proyecto/                            # raíz del monorepo (hoy: Reto/api)
+puente-familiar/                        # raíz del monorepo (hoy: Reto/api)
 │
 ├── apps/
 │   ├── api/                         # NestJS 11 — API REST

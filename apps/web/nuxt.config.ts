@@ -10,7 +10,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: 'Fondo familiar',
+      title: 'Puente Familiar · Gestión financiera familiar transfronteriza',
       htmlAttrs: { lang: 'es' },
       meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }],
       link: [

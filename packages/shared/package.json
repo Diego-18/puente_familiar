@@ -1,5 +1,5 @@
 {
-  "name": "@proyecto/shared",
+  "name": "@puente-familiar/shared",
   "version": "0.1.0",
   "private": true,
   "description": "Tipos y contratos compartidos entre apps/api y apps/web",

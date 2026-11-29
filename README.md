@@ -1,4 +1,6 @@
-# Monorepo
+# Puente Familiar
+
+Gestión financiera familiar transfronteriza.
 
 Monorepo del proyecto: **API REST con NestJS 11** y **frontend con Nuxt 4 + Vue 3**.
 Arquitectura: monolito modular, API REST, PostgreSQL con Prisma, contratos
@@ -7,7 +9,7 @@ compartidos y Spec-Driven Development (SDD).
 ## Estructura
 
 ```
-proyecto/
+puente-familiar/
 ├── apps/
 │   ├── api/                 # NestJS 11 (scaffold base + módulos de negocio)
 │   │   └── specs/           # features SDD de la API (INDEX + README)
@@ -54,7 +56,7 @@ npm install --prefix apps/web   # Web (Nuxt)
 
 `packages/shared/` no necesita instalación: contiene solo tipos y contratos. Si
 una app llega a importarlo, se enlaza añadiendo
-`"@proyecto/shared": "file:../../packages/shared"` a su `package.json` y
+`"@puente-familiar/shared": "file:../../packages/shared"` a su `package.json` y
 instalando esa app.
 
 Requisito: Node >= 20.
