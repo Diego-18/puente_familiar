@@ -6,30 +6,28 @@ transversales. Las decisiones y guardrails de negocio están en
 en [`project-structure.md`](project-structure.md); las reglas no negociables en
 [`.specify/memory/constitution.md`](../.specify/memory/constitution.md).
 
-**Versión del documento**: 0.2.0 · **Fecha**: 2026-11-28 · **Repo**: `proyecto`
+**Versión del documento**: 0.3.0 · **Fecha**: 2026-11-29 · **Repo**: `puente_familiar`
 
 ## 1. Resumen ejecutivo
 
-El monorepo tiene una API REST (NestJS 11) y un frontend Nuxt 4 sobre
-el que se construirá una demo de fondos familiares. Hoy existe el scaffold base:
-recurso `Users` de referencia, pipeline HTTP completo y esqueleto de Nuxt. Los
-módulos de negocio (familias, fondos, retiros, tasas, notificaciones) se
-incorporarán uno a uno con SDD. Usuarios y sesiones persisten en PostgreSQL
-(Neon) cuando se configura; no hay más integraciones externas.
+El monorepo contiene una API REST (NestJS 11) y un frontend Nuxt 4 para fondos
+familiares: cuentas, fondos y roles, tasas de cambio, aportes, retiros con
+aprobación, historial y avisos. El dinero es simulado. Está desplegado (web en
+Netlify, API en Render, PostgreSQL en Neon).
 
 ## 2. Stack tecnológico
 
 | Capa | Tecnología |
 |---|---|
-| API | NestJS 11 + Express 5, Node ≥ 20, TypeScript 5 (`strict`, CommonJS) |
-| Web | Nuxt 4 + Vue 3 + Pinia (registro y sesión; ver `apps/web/specs`) |
+| API | NestJS 11 + Express 5, Node 22.22.3+, 24.15+ o 26+, TypeScript 5 (`strict`, CommonJS) |
+| Web | Nuxt 4 + Vue 3 + Pinia, con un servidor intermediario hacia la API |
 | Validación | `class-validator` + `class-transformer` vía `ValidationPipe` global |
 | Configuración | `@nestjs/config` + Zod (`fail-fast`) |
 | Documentación API | `@nestjs/swagger`; contrato fuente de verdad en OpenAPI por feature |
 | Persistencia | PostgreSQL (Neon) con Prisma 7 detrás de los puertos de repositorio; en memoria sin `DATABASE_URL` fuera de producción |
 | Seguridad HTTP | `helmet`, CORS configurable, `@nestjs/throttler`, límite de body |
 | Observabilidad | Interceptor de logs, `X-Request-Id`, Problem Details RFC 7807 |
-| Testing | Jest + Supertest; `npm run test:all` = typecheck + lint + unit + e2e + build |
+| Testing | API: Jest + Supertest (`npm run test:all`). Web: Vitest y `vue-tsc` |
 | Dependencias | Proyectos npm independientes por app (`apps/api`, `apps/web`): cada uno con su `package-lock.json` y `node_modules`; sin workspaces ni instalación en la raíz |
 
 ## 3. Arquitectura
@@ -39,7 +37,7 @@ incorporarán uno a uno con SDD. Usuarios y sesiones persisten en PostgreSQL
 `apps/api/src/main.ts` es el bootstrap y delega el pipeline en
 `common/setup.ts::configureApp`; los E2E llaman a esa misma función, de modo que
 prueban exactamente lo que se despliega. `AppModule` registra los módulos y los
-proveedores globales (filtro, interceptor, guard de throttler).
+proveedores globales (filtro, interceptor y guards de límite, sesión y rol).
 
 Un módulo = carpeta con controlador, servicio, repositorio (puerto), DTOs y
 pruebas. El controlador nunca accede al almacenamiento directamente. Los
@@ -48,20 +46,19 @@ cross-cutting concerns viven en `common/` (`config`, `filters`, `interceptors`,
 
 ### 3.2 Autenticación y autorización
 
-Sesiones con token Bearer y roles `admin`/`member`, con denegación por defecto
-([`auth.md`](../apps/api/specs/modules/auth.md)). Las reglas de permisos por rol
-de `family_members` y la separación entre aprobar y desembolsar se documentan en
-`architecture-review.md` y se implementarán con su propia spec.
+Sesiones con token Bearer y roles globales `admin`/`member`, con denegación por
+defecto ([`auth.md`](../apps/api/specs/modules/auth.md)). Cada fondo tiene roles y
+permisos propios, y aprobar es distinto de desembolsar
+([reglas de negocio](business-rules.md)).
 
 ### 3.3 Base de datos
 
-Cada repositorio se inyecta mediante un token (`USER_REPOSITORY`,
-`CREDENTIAL_REPOSITORY`, `SESSION_REPOSITORY`). Con `DATABASE_URL` se usa el
-adaptador Prisma; sin ella, el de memoria (obligatoria en producción). La
-aplicación usa la conexión con pool (`DATABASE_URL`) y la CLI la directa
-(`DIRECT_URL`); `npm run db:deploy` aplica las migraciones de
-`apps/api/prisma/migrations`, única fuente. Los seeds deben ser reproducibles
-para la demo. Detalle en
+Cada repositorio se inyecta mediante un token (por ejemplo `USER_REPOSITORY`). Con
+`DATABASE_URL` se usa el adaptador Prisma; sin ella, el de memoria (en producción
+la variable es obligatoria). La aplicación usa la conexión con pool
+(`DATABASE_URL`) y la CLI la directa (`DIRECT_URL`); `npm run db:deploy` aplica las
+migraciones de `apps/api/prisma/migrations`, única fuente. El seed de la demo
+(`apps/api/src/seed`) es repetible. Detalle en
 [`003-database-persistence`](../apps/api/specs/003-database-persistence/plan.md).
 
 ### 3.4 Capa HTTP / API
@@ -77,9 +74,8 @@ para la demo. Detalle en
 
 ### 3.5 Paginación
 
-Hoy en memoria, con `page` (1-based) y `limit` (máx. 100) en query string, más
-`search` y `role` como filtros. Con BD real deberá hacerse paginación en base de
-datos; la spec correspondiente lo decidirá.
+`page` (desde 1) y `limit` (máx. 100) en query string, con `meta` en la respuesta.
+Con PostgreSQL la paginación se resuelve en la base.
 
 ### 3.6 Logging
 
@@ -93,54 +89,43 @@ TypeScript en `camelCase`; archivos de código en `kebab-case` (p. ej.
 sustantivos plurales `kebab-case`; variables de entorno en `UPPER_SNAKE_CASE`;
 IDs de spec `NNN-slug` y tareas `T0xx`.
 
-## 4. Inventario de módulos y superficie
+## 4. Inventario de módulos
 
-### 4.1 `users` — CRUD de usuarios (implementado)
+| Módulo | Responsabilidad |
+|---|---|
+| `auth` | Registro, sesiones, roles, perfil y contraseña |
+| `users` | Administración de usuarios y documento de identidad |
+| `funds` | Fondos, integrantes, permisos e invitaciones |
+| `exchange-rates` | Tasas de referencia y conversiones |
+| `contributions` | Libro mayor, aportes, anulaciones y saldos |
+| `withdrawals` | Solicitudes, aprobación y desembolso simulado |
+| `ledger` | Historial de movimientos |
+| `notifications` | Avisos dentro de la aplicación |
+| `health` | Sondas fuera del prefijo de la API |
 
-| Método | Ruta | Auth | Descripción |
-|---|---|---|---|
-| `POST` | `/api/v1/users` | `admin` | Crea usuario, `201` + `Location` |
-| `GET` | `/api/v1/users` | `admin` | Lista paginada y filtrable |
-| `GET` | `/api/v1/users/:id` | `admin` | Detalle por UUID v4 |
-| `PUT` | `/api/v1/users/:id` | `admin` | Reemplazo completo |
-| `PATCH` | `/api/v1/users/:id` | `admin` | Actualización parcial; rechaza cuerpo vacío |
-| `DELETE` | `/api/v1/users/:id` | `admin` | `204` sin cuerpo |
+Rutas: [`api.md`](api.md). Reglas: [`business-rules.md`](business-rules.md).
 
-Detalle as-built: [`apps/api/specs/modules/users.md`](../apps/api/specs/modules/users.md).
+## 5. Modelo de permisos
 
-### 4.2 `health` — salud (implementado)
-
-`/health`, `/health/live`, `/health/ready`, fuera del prefijo de la API.
-
-### 4.3 Módulos previstos (no implementados)
-
-`Families`, `Funds`, `Withdrawals`, `Rates`, `Notifications`. `Approvals`
-es un estado de `Withdrawals`, no un módulo. Ver
-`architecture-review.md` §2.
-
-## 5. Modelo de permisos vs. autorización real
-
-El backend exige `admin` en `/users`. Cuando se implemente `Families`, los permisos
-granulares deberán validarse en servidor, no solo ocultarse en el frontend.
+El servidor valida el rol global y los permisos por fondo; la web solo los refleja.
 
 ## 6. Integraciones externas
 
-Ninguna en el scaffold. Pagos y FX serán **simulados** sin proveedores externos
-según `architecture-review.md`.
+Solo la fuente pública de tasas [open.er-api.com](https://open.er-api.com). Los pagos
+son **simulados**.
 
 ## 7. CI/CD y ambientes
 
-No hay workflows ni ambientes de despliegue configurados. La verificación es
-local con `npm run test:all` en `apps/api/` y `npm run test:all:api` desde la
-raíz. La configuración por ambiente se hace con variables de entorno validadas
-al arrancar; la estructura se documenta en los `.env.example` de cada app.
+No hay CI: la verificación es local. Cada push a `master` despliega en Netlify y
+Render ([despliegue](deployment.md)). La configuración por ambiente usa variables
+de entorno validadas al arrancar.
 
 ## 8. Observaciones y riesgos
 
-- Cuentas y sesiones en memoria; ver la deuda en el módulo `auth`.
-- API y web usan el puerto 3000 por defecto según el `README.md`; verificar antes
-  de ejecutarlas simultáneamente.
-- Reglas de dominio críticas aún por implementar: ledger inmutable, idempotencia
-  con mecanismo real, dinero como entero (`amount_minor`) y transiciones de
-  retiro (`DRAFT → PENDING → APPROVED → DISBURSED`, con `REJECTED`/`CANCELLED`).
-- Toda spec nueva debe revisar esta sección y `architecture-review.md` §7.
+- Sin CI, un cambio con pruebas rotas puede llegar a producción.
+- El límite de intentos puede compartirse entre usuarios: la API ve las peticiones
+  de la web y no hay `trust proxy`.
+- Swagger es público.
+- La API gratuita se duerme tras 15 minutos sin tráfico.
+- Los formatos de documento por país requieren confirmación oficial.
+- Toda spec nueva debe revisar esta sección y `architecture-review.md`.

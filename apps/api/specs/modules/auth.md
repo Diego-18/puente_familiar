@@ -25,7 +25,8 @@ del usuario se rigen por [`009`](../009-documento-identidad-registro/contracts/o
 
 - Sin `DATABASE_URL`, cuentas y sesiones viven en memoria.
 - Alta de cuenta y credencial sin transacción común: se compensa borrando la cuenta (`009`, D6).
-- Sin recuperación ni cambio de contraseña, verificación de correo o bloqueo por cuenta.
+- Sin recuperación de contraseña, verificación de correo o bloqueo por cuenta. El
+  cambio de la contraseña propia llegó con [`011`](../011-perfil-propio/spec.md).
 - Sin `trust proxy`: tras un balanceador el límite se compartiría.
 - Los rechazos `401`, `403` y `429` de los guards no pasan por el interceptor de logs.
 - Swagger sigue público.

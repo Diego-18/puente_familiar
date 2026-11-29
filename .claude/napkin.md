@@ -37,8 +37,8 @@
    Do instead: `ValidationPipe.exceptionFactory` → 422 con `errors[]`; `ParseUUIDPipe` por defecto → 400.
 4. **[2026-11-28] Nunca devolver la entidad cruda ni campos sensibles**
    Do instead: mapear con `UserResponseDto.from(...)` y mantener `whitelist + forbidNonWhitelisted`.
-5. **[2026-11-28] Persistencia en memoria por diseño**
-   Do instead: programar contra `USER_REPOSITORY`; para BD real, registrar otro proveedor en el módulo, sin tocar controlador ni servicio.
+5. **[2026-11-29] Dos adaptadores por repositorio (Prisma y memoria)**
+   Do instead: programar contra el puerto y mantener ambos; con `DATABASE_URL` se usa Prisma.
 
 ## Domain Guardrails (futuras specs)
 1. **[2026-11-28] Ledger inmutable, partida simple**
@@ -49,8 +49,8 @@
    Do instead: `amount_minor` entero, `rate_applied`, `as_of` y `source='SIMULATED'`; fijar redondeo en la spec.
 4. **[2026-11-28] Aprobar no es desembolsar**
    Do instead: `DRAFT → PENDING → APPROVED → DISBURSED`, con `REJECTED`/`CANCELLED` y reglas de transición documentadas.
-5. **[2026-11-28] Seis módulos como máximo en el MVP**
-   Do instead: Auth/Users, Families, Funds, Withdrawals, Rates, Notifications; `Approvals` es un estado, no un módulo.
+5. **[2026-11-29] La aprobación es un estado, no un módulo**
+   Do instead: reutilizar los módulos de `apps/api/src/modules`; aprobar es un estado de `withdrawals`.
 6. **[2026-11-28] Un único paquete compartido**
    Do instead: `packages/shared` solo tipos y contratos; nunca lógica ni reglas financieras.
 7. **[2026-11-28] Una sola fuente de migraciones y seed reproducible**

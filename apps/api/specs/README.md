@@ -16,6 +16,7 @@ apps/api/specs/
 ├── README.md                 # este archivo: flujo, estados y convivencia
 ├── INDEX.md                  # registro de IDs de features
 ├── modules/                  # specs "as-built" de módulos ya implementados
+│   ├── auth.md
 │   └── users.md
 └── <NNN-slug>/               # una carpeta por feature nueva
     ├── spec.md               # QUÉ y POR QUÉ (sin tecnología)

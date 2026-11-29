@@ -1,5 +1,8 @@
 # Auditoría técnica y evaluación de riesgos
 
+> **Documento histórico.** Describe el estado del 2026-11-28; varios hallazgos ya
+> cambiaron. Estado actual: [`architecture.md`](architecture.md).
+
 **Fecha**: 2026-11-28 · **Alcance**: todo el monorepo (estado del directorio de
 trabajo; no hay commits) · **Tipo**: solo lectura sobre el código (constitución §VI)
 

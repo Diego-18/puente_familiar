@@ -1,5 +1,9 @@
 # Orden de ejecución y ramas por spec
 
+> **Documento histórico.** Plan de trabajo del 2026-11-28. Las specs que ordena ya
+> figuran como `implemented`; el estado vigente está en el `INDEX.md` de
+> [API](../apps/api/specs/INDEX.md) y [web](../apps/web/specs/INDEX.md).
+
 **Fecha**: 2026-11-28 · **Base**: `QA` · **Estado de todas las specs**: `tasked` (listas para `/implement`).
 
 Cada feature vive en su propia rama `feat/<ID>`, sale de `QA` **después** de que sus dependencias estén fusionadas, y se fusiona a `QA` por PR. Así ninguna rama depende de otra sin fusionar.

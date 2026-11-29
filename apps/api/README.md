@@ -6,20 +6,34 @@ el plan, después las tareas y finalmente el código.
 
 ## Inicio rápido
 
-```bash
-npm install   # desde apps/api/
-cp .env.example .env
-npm run start:dev
+Guía completa de instalación: [README principal](../../README.md).
+
+```powershell
+npm install --prefix apps/api
+```
+
+```powershell
+npm run dev:api
 ```
 
 - API: `http://localhost:3000/api/v1`
 - Swagger: `http://localhost:3000/api/docs`
-- Salud: `http://localhost:3000/health/ready`
+- Salud: `http://localhost:3000/health`
+
+Sin `.env` la API arranca con datos en memoria. Para usar PostgreSQL, define
+`DATABASE_URL` y `DIRECT_URL` en `apps/api/.env` y ejecuta, desde `apps/api/`:
+
+| Script | Uso |
+| --- | --- |
+| `npm run db:deploy` | Aplicar las migraciones |
+| `npm run db:status` | Ver el estado de las migraciones |
+| `npm run db:generate` | Regenerar el cliente de Prisma |
+| `npm run db:seed:demo` | Datos de demostración (requiere `DEMO_PASSWORD`) |
 
 Verificación completa:
 
-```bash
-npm run test:all   # typecheck + lint + unitarias + e2e + build
+```powershell
+npm --prefix apps/api run test:all
 ```
 
 ## Metodología SDD
@@ -46,35 +60,22 @@ Swagger deben coincidir con él.
 ## Estructura
 
 ```
-api/
-├── .claude/commands/        # Comandos SDD ejecutables (/specify, /plan, /tasks, /implement)
-├── .specify/
-│   ├── memory/constitution.md
-│   └── templates/
-├── specs/001-users-crud/    # Spec → plan → tareas → contrato → checklist
+apps/api/
+├── prisma/              # esquema y migraciones (única fuente)
+├── specs/               # features SDD, contratos y specs as-built
 ├── src/
-│   ├── main.ts              # Bootstrap (usa configureApp)
-│   ├── app.module.ts        # Módulo raíz: filtros, interceptores, guard globales
-│   ├── common/
-│   │   ├── config/          # Validación de entorno con Zod (fail-fast)
-│   │   ├── dto/             # Paginación reutilizable
-│   │   ├── filters/         # RFC 7807 Problem Details
-│   │   ├── interceptors/    # Logging HTTP
-│   │   ├── middleware/      # X-Request-Id
-│   │   ├── setup.ts         # Pipeline HTTP compartido con los E2E
-│   │   └── utils/           # Aplanado de errores de validación
-│   └── modules/
-│       ├── health/          # /health, /health/live, /health/ready
-│       └── users/           # Módulo de referencia (controller/service/repository/dto)
-├── test/                    # Pruebas E2E
-└── specs/.../contracts/     # Contratos HTTP (fuente de verdad)
+│   ├── main.ts          # bootstrap (usa configureApp)
+│   ├── app.module.ts    # módulo raíz: filtros, interceptores y guards globales
+│   ├── common/          # config, base de datos, documentos, errores, logs
+│   ├── modules/         # auth, users, funds, exchange-rates, contributions,
+│   │                    # withdrawals, ledger, notifications, health
+│   └── seed/            # datos de demostración
+├── test/                # pruebas E2E
+└── Dockerfile           # imagen de producción
 ```
 
-Regla de dependencias: `controller → service → repository (puerto)`.
-El controlador nunca habla con el almacenamiento; `UsersModule` inyecta
-`InMemoryUserRepository` bajo el token `USER_REPOSITORY`. Para conectar una BD
-real basta con registrar otro proveedor: no cambian ni el servicio ni el
-controlador.
+Regla de dependencias: `controller → service → repository (puerto)`. Cada
+repositorio tiene un adaptador Prisma (con `DATABASE_URL`) y otro en memoria.
 
 ## Convenciones REST
 
@@ -104,17 +105,9 @@ controlador.
 
 ## Endpoints
 
-| Método | Ruta | Descripción | Éxito |
-| --- | --- | --- | --- |
-| `POST` | `/api/v1/users` | Crear usuario | 201 + `Location` |
-| `GET` | `/api/v1/users` | Listar (`page`, `limit`, `search`, `role`) | 200 |
-| `GET` | `/api/v1/users/:id` | Obtener por UUID | 200 |
-| `PUT` | `/api/v1/users/:id` | Reemplazo completo | 200 |
-| `PATCH` | `/api/v1/users/:id` | Actualización parcial | 200 |
-| `DELETE` | `/api/v1/users/:id` | Eliminar | 204 |
-| `GET` | `/health` · `/health/live` · `/health/ready` | Sondas | 200 |
-
-Ejemplos de uso en [`specs/001-users-crud/quickstart.md`](specs/001-users-crud/quickstart.md).
+Lista completa en [`docs/api.md`](../../docs/api.md). El contrato de cada uno está
+en `specs/<NNN-slug>/contracts/openapi.yaml` y las reglas en
+[`docs/business-rules.md`](../../docs/business-rules.md).
 
 ## Configuración
 
@@ -123,7 +116,7 @@ Ejemplos de uso en [`specs/001-users-crud/quickstart.md`](specs/001-users-crud/q
 | `NODE_ENV` | `development` | Entorno |
 | `PORT` | `3000` | Puerto HTTP |
 | `API_PREFIX` | `api/v1` | Prefijo de la API |
-| `CORS_ORIGINS` | `*` | Orígenes permitidos (separados por comas) |
+| `CORS_ORIGINS` | `*` | Orígenes permitidos (separados por comas). En producción, nunca `*` |
 | `THROTTLE_TTL` | `60` | Ventana de rate limit en segundos |
 | `THROTTLE_LIMIT` | `100` | Peticiones por ventana |
 | `BODY_LIMIT` | `1mb` | Tamaño máximo del cuerpo |
@@ -131,6 +124,9 @@ Ejemplos de uso en [`specs/001-users-crud/quickstart.md`](specs/001-users-crud/q
 | `SESSION_TTL_SECONDS` | `28800` | Duración de la sesión en segundos |
 | `ADMIN_EMAIL` | — | Correo del administrador inicial (junto con la clave) |
 | `ADMIN_PASSWORD` | — | Clave del administrador inicial, 8 a 128 caracteres |
+| `DATABASE_URL` | — | PostgreSQL de la aplicación (pool). Obligatoria en producción |
+| `DIRECT_URL` | — | Conexión directa, la usa Prisma para migrar |
+| `DEMO_PASSWORD` | — | Solo para `db:seed:demo` |
 
 Las variables se validan al arrancar con Zod; si alguna es inválida, el proceso
 falla inmediatamente. Nunca se versiona `.env`, solo `.env.example`.
@@ -145,43 +141,36 @@ falla inmediatamente. Nunca se versiona `.env`, solo `.env.example`.
 | `DELETE` | `/api/v1/sessions/current` | Con sesión | 204 |
 
 Las rutas protegidas esperan `Authorization: Bearer <accessToken>`. Todo
-`/api/v1/users` exige rol `admin`. Para tener un administrador, define
-`ADMIN_EMAIL` y `ADMIN_PASSWORD` en tu `.env` antes de arrancar. Cuentas y
-sesiones viven en memoria: se pierden al reiniciar.
+`/api/v1/users` exige rol `admin`, salvo el perfil, la contraseña y el documento
+propios. Para tener un administrador, define `ADMIN_EMAIL` y `ADMIN_PASSWORD`
+antes de arrancar. Registro, inicio de sesión, contraseña y documento admiten 10
+peticiones por minuto y origen.
 
 ## Pruebas
 
 ```bash
-npm run test          # unitarias (servicios)
-npm run test:e2e      # endpoints con Supertest
+npm run test          # unitarias
+npm run test:e2e      # endpoints con Supertest, en memoria
 npm run test:cov      # cobertura
-npm run test:all      # todo + typecheck + lint + build
+npm run test:all      # typecheck + lint + unitarias + e2e + build
 ```
 
-Los E2E usan el mismo `configureApp()` que producción, de modo que validan el
-pipeline real (prefijo, validación, filtro de errores, CORS y `X-Request-Id`).
+Los E2E usan el mismo `configureApp()` que producción. Algunas suites pueden
+ejecutarse contra la base de `.env` con `FUNDS_E2E_DATABASE=1` o
+`EXCHANGE_RATES_E2E_DATABASE=1`. **Dejan datos sintéticos**: nunca apuntar a
+producción.
 
 ## Añadir un módulo nuevo
 
 1. `/specify` → crea `specs/<NNN-slug>/spec.md` (sin tecnología).
 2. `/plan` → escribe `plan.md` y `contracts/openapi.yaml` antes que código.
 3. `/tasks` → descompone en tareas con IDs `T0xx`.
-4. `/implement` → copia el patrón de `src/modules/users/`, marca tareas y
+4. `/implement` → sigue el patrón de un módulo existente, marca tareas y
    ejecuta `npm run test:all`.
 
-> ⚠️ El repositorio de usuarios es **en memoria**: los datos se pierden al
-> reiniciar. Es deliberado para mantener el scaffold portable; el puerto
-> `USER_REPOSITORY` es el punto de sustitución.
+Registro de features: [`specs/INDEX.md`](specs/INDEX.md).
 
-## Organización del monorepo
+## Despliegue
 
-- [`docs/architecture-review.md`](../../docs/architecture-review.md) — revisión de la
-  propuesta y guardrails obligatorios para futuras specs (ledger, idempotencia,
-  estados, módulos, despliegue).
-- [`docs/project-structure.md`](../../docs/project-structure.md) — árbol completo con
-  `apps/api/` (NestJS) y `apps/web/` (Nuxt 3), más `packages/shared`,
-  `infrastructure/` y `docs/`.
-- Esta app ya está ubicada en `apps/api/`. El scaffold conserva el recurso
-  `Users` de referencia; los módulos de negocio se añadirán tras su spec.
-- Las dependencias se instalan manualmente en esta carpeta con `npm install`
-  (no desde la raíz).
+La API se publica en Render con [`render.yaml`](../../render.yaml): ver
+[despliegue](../../docs/deployment.md).
