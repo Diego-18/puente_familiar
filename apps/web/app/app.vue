@@ -27,7 +27,7 @@ onMounted(() => {
 
 <template>
   <header v-if="auth.user" class="topbar">
-    <NuxtLink to="/" class="brand"><span class="mark" aria-hidden="true" />Fondo familiar</NuxtLink>
+    <NuxtLink to="/" class="brand"><span class="mark" aria-hidden="true" />Puente Familiar</NuxtLink>
     <button type="button" class="round" aria-label="Salir" :disabled="pending" @click="logout()">
       <AppIcon name="logout" />
     </button>

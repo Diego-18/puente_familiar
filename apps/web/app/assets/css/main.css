@@ -406,6 +406,13 @@ summary {
     radial-gradient(circle at 1.15rem 50%, var(--mint) 0.55rem, transparent 0.58rem);
 }
 
+.descriptor {
+  margin-top: 0.35rem;
+  color: #d8ccff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .hero-title {
   font-size: clamp(1.9rem, 8vw, 2.5rem);
   font-weight: 800;

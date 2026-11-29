@@ -1,5 +1,5 @@
 {
-  "name": "proyecto",
+  "name": "puente-familiar",
   "version": "0.1.0",
   "private": true,
   "description": "Monorepo: API NestJS + frontend Nuxt 3 (dependencias independientes por app)",

@@ -1,5 +1,5 @@
 {
-  "name": "@proyecto/api",
+  "name": "@puente-familiar/api",
   "version": "0.1.0",
   "description": "Base REST API con NestJS, construida siguiendo Spec-Driven Development (SDD)",
   "author": "",

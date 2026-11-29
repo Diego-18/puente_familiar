@@ -66,7 +66,7 @@ export function configureApp(app: INestApplication): void {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Reto API')
+    .setTitle('Puente Familiar API')
     .setDescription('API REST base construida con NestJS y Spec-Driven Development')
     .setVersion('1.0')
     .addBearerAuth()
