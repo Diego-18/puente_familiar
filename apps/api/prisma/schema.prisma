@@ -41,8 +41,9 @@ model User {
   auditEvents     AuditEvent[]
   ledgerEntries   LedgerEntry[]
 
-  withdrawalsRequested Withdrawal[] @relation("withdrawalBeneficiary")
-  withdrawalsDecided   Withdrawal[] @relation("withdrawalDecider")
+  withdrawalsRequested Withdrawal[]   @relation("withdrawalBeneficiary")
+  withdrawalsDecided   Withdrawal[]   @relation("withdrawalDecider")
+  notifications        Notification[]
 
   @@unique([country, documentType, documentNumber])
   @@map("users")
@@ -83,6 +84,7 @@ model Fund {
   auditEvents   AuditEvent[]
   ledgerEntries LedgerEntry[]
   withdrawals   Withdrawal[]
+  notifications Notification[]
 
   @@index([createdBy])
   @@map("funds")
@@ -131,7 +133,7 @@ model FundInvitation {
   @@map("fund_invitations")
 }
 
-/// Solo inserciones (NFR-002); lo leerá `008`.
+/// Solo inserciones (NFR-002); `008` lo lee como historial.
 model AuditEvent {
   id          String   @id @default(uuid()) @db.Uuid
   actorUserId String   @map("actor_user_id") @db.Uuid
@@ -225,4 +227,22 @@ model Withdrawal {
   @@index([beneficiaryId])
   @@index([decidedBy])
   @@map("withdrawals")
+}
+
+/// Avisos dentro de la aplicación (008). Solo cambia `readAt`. El `CHECK` del tipo
+/// vive en la migración.
+model Notification {
+  id              String    @id @default(uuid()) @db.Uuid
+  recipientUserId String    @map("recipient_user_id") @db.Uuid
+  fundId          String?   @map("fund_id") @db.Uuid
+  type            String
+  message         String    @db.VarChar(280)
+  readAt          DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt       DateTime  @map("created_at") @db.Timestamptz(3)
+
+  recipient User  @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+  fund      Fund? @relation(fields: [fundId], references: [id], onDelete: Restrict)
+
+  @@index([recipientUserId, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
 }

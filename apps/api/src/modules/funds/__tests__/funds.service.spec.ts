@@ -5,6 +5,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { IdentityDocument } from '../../../common/documents/document-catalog';
+import { InMemoryNotificationsRepository } from '../../notifications/in-memory-notifications.repository';
+import { NotificationsService } from '../../notifications/notifications.service';
 import { InMemoryUserRepository, type User } from '../../users/users.repository';
 import { UsersService } from '../../users/users.service';
 import { FundDocumentUsage } from '../document-usage.adapter';
@@ -49,7 +51,11 @@ describe('FundsService', () => {
     store = new InMemoryFundStore();
     users = new InMemoryUserRepository();
     usage = new FundDocumentUsage(store);
-    service = new FundsService(store, new UsersService(users, usage));
+    service = new FundsService(
+      store,
+      new UsersService(users, usage),
+      new NotificationsService(new InMemoryNotificationsRepository()),
+    );
     maria = await account('maria', doc('10000001'));
     carlos = await account('carlos', doc('10000002'));
     andrea = await account('andrea', doc('10000003'));

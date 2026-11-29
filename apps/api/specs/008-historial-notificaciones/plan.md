@@ -24,7 +24,10 @@
 - **D2. Solo lectura**: el puerto no expone actualización ni borrado (FR-003).
 - **D3. Avisos después de confirmar**: el aviso se crea tras confirmar la operación principal, en un bloque que captura sus errores y los registra sin propagarlos (NFR-001). Alternativa rechazada: crearlo en la misma transacción, que haría fallar la operación si el aviso falla. Limitación aceptada: un aviso se pierde si el proceso se cae entre la confirmación y el aviso; se documenta en riesgos.
 - **D4. Filtrado por permisos** (FR-005): un integrante ve sus movimientos; los de otros solo con `canViewIndividualContributions` o como administrador.
-- **D5. Mapeo de tipos**: `fund.created`, `member.roles_changed`, `invitation.accepted`, `contribution.created`, `contribution.reversed`, `withdrawal.requested`, `withdrawal.approved`, `withdrawal.rejected`, `withdrawal.cancelled`, `withdrawal.disbursed`.
+- **D5. Mapeo de tipos**: `fund.created`, `member.roles_changed`, `member.removed`, `invitation.created`, `invitation.accepted`, `invitation.rejected`, `invitation.cancelled`, `contribution.created`, `contribution.reversed`, `withdrawal.requested`, `withdrawal.approved`, `withdrawal.rejected`, `withdrawal.cancelled`, `withdrawal.disbursed`. Dos acciones de auditoría cambian de nombre: `member.updated` → `member.roles_changed` y `withdrawal.created` → `withdrawal.requested`.
+- **D6. Un movimiento por evento de auditoría** (precisa D1): cada operación ya escribe su evento, así que `audit_events` es la lista de movimientos y `ledger_entries` solo completa el resumen (moneda y marca de simulado). Sumar ambas fuentes duplicaría aportes y desembolsos. Orden: del más reciente al más antiguo, como el resto de listas.
+- **D7. «Movimientos propios»** (precisa D4): los que la persona realizó, los de su membresía y los de sus solicitudes de retiro (aunque los decida otra persona).
+- **D8. Destinatarios** (FR-006): administradores ante una solicitud nueva; beneficiario ante aprobación, rechazo o desembolso; la persona invitada (si ya tiene cuenta con ese documento) ante su invitación; el integrante ante un cambio de roles o permisos. Quien realiza la acción no recibe aviso. FR-006 no lista aportes ni anulaciones, así que no generan aviso y `contributions.service.ts` no cambia.
 
 ## Modelo de datos
 
@@ -51,7 +54,8 @@ Tabla `notifications`:
 ## Impacto en módulos existentes
 
 - Ninguno escribe en `audit_events` ni en `ledger_entries`; solo los lee.
-- `004`, `006` y `007` llaman a `NotificationsService.notify(...)` después de confirmar. Es el único cambio en sus servicios.
+- `004` y `007` llaman a `NotificationsService.notify(...)` después de confirmar (D8). `006` no genera avisos.
+- `MemberRepository` gana `listActiveAdministrators` y los almacenes en memoria exponen sus registros en solo lectura.
 
 ## Riesgos
 
@@ -69,6 +73,9 @@ apps/api/src/modules/ledger/
 ├── movements.service.ts             # combina audit_events y ledger_entries (D1, D4)
 ├── movements.repository.ts          # puerto de solo lectura
 ├── prisma-movements.repository.ts
+├── in-memory-movements.repository.ts
+├── ledger.module.ts
+├── dto/
 └── __tests__/
 apps/api/src/modules/notifications/
 ├── notifications.module.ts
@@ -102,3 +109,9 @@ apps/api/prisma/migrations/<ts>_notifications/migration.sql
 - Un fallo al crear un aviso no revierte la operación principal.
 - Marcar como leído baja el contador de no leídos.
 - `npm run test:all` en verde.
+
+### Resultado (2026-11-29)
+
+- `npm run test:all` en verde (almacenamiento en memoria).
+- Contra PostgreSQL (`FUNDS_E2E_DATABASE=1`): historial, avisos y concurrencia de fondos y retiros, 37 pruebas en verde.
+- NFR-002: medición puntual con un fondo sintético de 1.000 aportes, 5 repeticiones por consulta (primera página, 100 por página, última página, por tipo y vista de integrante). Máximo 1.085 ms (primera petición); el resto entre 488 y 689 ms, medido desde el equipo de desarrollo. No queda como prueba automatizada.

@@ -18,6 +18,8 @@ import { requireActiveMember } from '../funds/funds.membership';
 import { FUND_STORE, type FundStore, type MemberRepository } from '../funds/funds.repository';
 import type { Paged } from '../funds/funds.service';
 import type { FundMember, PageQuery } from '../funds/funds.types';
+import { NotificationsService } from '../notifications/notifications.service';
+import type { NotificationType } from '../notifications/notifications.types';
 import type { WithdrawalRepository } from './withdrawals.repository';
 import { canTransition } from './withdrawals.state';
 import {
@@ -97,6 +99,7 @@ export class WithdrawalsService {
     @Inject(LEDGER_STORE) private readonly store: LedgerStore,
     @Inject(FUND_STORE) private readonly funds: FundStore,
     private readonly exchangeRates: ExchangeRatesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** La solicitud reserva su equivalente en USD contra el saldo contable (D2). */
@@ -159,6 +162,9 @@ export class WithdrawalsService {
     });
 
     if (replayed) return replay(found);
+    await this.notify('withdrawal.requested', fundId, userId, async () =>
+      (await this.funds.members.listActiveAdministrators(fundId)).map((member) => member.userId),
+    );
     return { withdrawal: toView(found, quoter), replayed };
   }
 
@@ -218,6 +224,10 @@ export class WithdrawalsService {
       await this.apply(repos, userId, next, current, now);
       return next;
     });
+    // Cancela la propia beneficiaria: no hay a quién avisar.
+    if (status !== 'cancelled') {
+      await this.notifyBeneficiary(`withdrawal.${status}`, userId, updated);
+    }
     return this.view(updated);
   }
 
@@ -229,7 +239,7 @@ export class WithdrawalsService {
     idempotencyKey: string,
   ): Promise<WithdrawalResult> {
     const key = idempotencyKey.toLowerCase();
-    return this.store.transaction(fundId, async (repos) => {
+    const result = await this.store.transaction(fundId, async (repos) => {
       const { member, withdrawal } = await this.findVisible(repos, userId, fundId, withdrawalId);
       this.ensureCanDecide(member, withdrawal, 'disbursed');
 
@@ -271,6 +281,28 @@ export class WithdrawalsService {
       await this.apply(repos, userId, next, withdrawal, now);
       return { withdrawal: toView(next, null), replayed: false };
     });
+    if (!result.replayed) {
+      await this.notifyBeneficiary('withdrawal.disbursed', userId, result.withdrawal);
+    }
+    return result;
+  }
+
+  /** Siempre después de confirmar la operación (008, D3). */
+  private notify(
+    type: NotificationType,
+    fundId: string,
+    actorId: string,
+    recipients: () => Promise<string[]>,
+  ): Promise<void> {
+    return this.notifications.notify({ type, fundId, actorId, recipients });
+  }
+
+  private notifyBeneficiary(
+    type: NotificationType,
+    actorId: string,
+    { fundId, beneficiaryId }: Pick<Withdrawal, 'fundId' | 'beneficiaryId'>,
+  ): Promise<void> {
+    return this.notify(type, fundId, actorId, async () => [beneficiaryId]);
   }
 
   private reader(): Reader {

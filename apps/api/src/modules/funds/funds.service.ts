@@ -9,6 +9,7 @@ import {
 import type { IdentityDocument } from '../../common/documents/document-catalog';
 import type { PaginationMetaDto } from '../../common/dto/pagination.dto';
 import { maskDocumentNumber } from '../../common/utils/mask-document';
+import { NotificationsService } from '../notifications/notifications.service';
 import { parseIdentityDocument, type DocumentInput } from '../users/identity-document';
 import type { User } from '../users/users.repository';
 import { UsersService } from '../users/users.service';
@@ -62,6 +63,7 @@ export class FundsService {
   constructor(
     @Inject(FUND_STORE) private readonly store: FundStore,
     private readonly users: UsersService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async createFund(creator: User, name: string): Promise<Fund> {
@@ -141,6 +143,12 @@ export class FundsService {
       });
       return saved;
     });
+    await this.notifications.notify({
+      type: 'member.roles_changed',
+      fundId,
+      actorId: userId,
+      recipients: async () => [updated.userId],
+    });
     return this.toView(updated);
   }
 
@@ -178,8 +186,9 @@ export class FundsService {
     // Fuera de la transacción: una vencida no debe impedir reinvitar (R6).
     await this.store.invitations.expireOverdue({ fundId }, new Date().toISOString());
 
+    let created: FundInvitation;
     try {
-      return await this.store.transaction(fundId, async (repos) => {
+      created = await this.store.transaction(fundId, async (repos) => {
         await this.requireAdministrator(repos, fundId, userId);
         if (invitee) {
           const member = await repos.members.findByUser(fundId, invitee.id);
@@ -214,6 +223,14 @@ export class FundsService {
       }
       throw error;
     }
+    // Sin cuenta con ese documento no hay a quién avisar todavía (008, D8).
+    await this.notifications.notify({
+      type: 'invitation.created',
+      fundId,
+      actorId: userId,
+      recipients: async () => (invitee ? [invitee.id] : []),
+    });
+    return created;
   }
 
   async listFundInvitations(

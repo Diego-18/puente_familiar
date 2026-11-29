@@ -9,7 +9,8 @@ import {
 import type { ContributionLines, LedgerEntry } from './ledger.types';
 
 export class InMemoryLedgerStore implements LedgerStore {
-  private readonly entries: LedgerEntry[] = [];
+  /** Lo lee también el historial (`008`); el puerto solo permite insertar. */
+  readonly entries: LedgerEntry[] = [];
   readonly withdrawals = new InMemoryWithdrawalRepository();
 
   /** Reutiliza la transacción de fondos, que ya serializa y revierte. */

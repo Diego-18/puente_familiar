@@ -84,6 +84,12 @@ const skip = ({ page, limit }: { page: number; limit: number }) => ({
   take: limit,
 });
 
+const activeAdministrators = (fundId: string) => ({
+  fundId,
+  status: 'active',
+  roles: { has: 'administrator' },
+});
+
 function repositories(db: Client): FundRepositories {
   const funds: FundRepository = {
     create: async (data) =>
@@ -136,9 +142,9 @@ function repositories(db: Client): FundRepositories {
       return { items: rows.map(toMember), total: await db.fundMember.count({ where }) };
     },
     countActiveAdministrators: (fundId) =>
-      db.fundMember.count({
-        where: { fundId, status: 'active', roles: { has: 'administrator' } },
-      }),
+      db.fundMember.count({ where: activeAdministrators(fundId) }),
+    listActiveAdministrators: async (fundId) =>
+      (await db.fundMember.findMany({ where: activeAdministrators(fundId) })).map(toMember),
     hasActiveMembership: async (userId) =>
       (await db.fundMember.count({ where: { userId, status: 'active' } })) > 0,
   };
