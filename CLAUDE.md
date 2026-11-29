@@ -5,9 +5,10 @@ Guía de trabajo para agentes de código en este repositorio.
 ## Proyecto
 
 El monorepo contiene una API REST en NestJS 11 (`apps/api`) y un
-frontend en Nuxt 3 + Vue 3 + Pinia (`apps/web`), con tipos compartidos en
-`packages/shared`. Persistencia actual en memoria; PostgreSQL con Prisma está
-previsto para módulos futuros. Se desarrolla con Spec-Driven Development (SDD).
+frontend en Nuxt 4 + Vue 3 + Pinia (`apps/web`); `packages/shared` está reservado
+y vacío. Persistencia en PostgreSQL con Prisma si hay `DATABASE_URL` (obligatoria
+en producción) y en memoria si no. Despliegue en Netlify y Render
+(`docs/deployment.md`). Se desarrolla con Spec-Driven Development (SDD).
 
 ## Alcance
 
@@ -100,6 +101,5 @@ npm run build
 No duplicar bloques: antes de copiar, extender o extraer a un helper existente.
 Nombres que revelan intención, responsabilidad única, *early return*, comentarios
 del «por qué» y validación declarativa en DTOs. Sin sobre-abstracción: no crear
-capas genéricas para un solo caso. Las reglas de acceso a datos y transacciones
-con Prisma se aplicarán cuando se implemente la base de datos; hoy la
-persistencia es en memoria por diseño.
+capas genéricas para un solo caso. El acceso a datos pasa por el puerto de cada
+repositorio, y las operaciones sobre un fondo usan su transacción.
