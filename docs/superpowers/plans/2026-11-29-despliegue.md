@@ -2,6 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Cambio (2026-11-29):** Render sustituye a Railway. Donde este plan dice
+> Railway o `railway.json`, rige el diseño y `docs/deployment.md`.
+
 **Goal:** Publicar `apps/web` en Netlify y `apps/api` en Railway desde GitHub.
 
 **Architecture:** Railway construye `apps/api/Dockerfile` y migra antes de arrancar;
