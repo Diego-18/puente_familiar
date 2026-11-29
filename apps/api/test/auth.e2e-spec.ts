@@ -1,11 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { bearer, createTestApp, loginAsAdmin } from './helpers';
+import { bearer, createTestApp, documentAccount, loginAsAdmin } from './helpers';
 
 describe('Auth API (e2e)', () => {
   let app: INestApplication;
-  const password = 'clave-de-prueba-123';
-  const account = { email: 'ana@example.com', name: 'Ana López', password };
+  const account = documentAccount;
+  const { password } = account;
 
   beforeEach(async () => {
     app = await createTestApp();

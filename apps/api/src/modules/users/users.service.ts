@@ -1,7 +1,10 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { IdentityDocument } from '../../common/documents/document-catalog';
 import type { PaginationMetaDto } from '../../common/dto/pagination.dto';
 import { CreateUserDto, QueryUsersDto, ReplaceUserDto, UpdateUserDto } from './dto';
+import { documentTaken } from './identity-document';
 import {
+  DuplicateDocumentError,
   DuplicateEmailError,
   USER_REPOSITORY,
   type UpdateUserData,
@@ -15,7 +18,8 @@ const EMAIL_TAKEN = 'Ya existe un usuario con ese email';
 export class UsersService {
   constructor(@Inject(USER_REPOSITORY) private readonly repository: UserRepository) {}
 
-  async create(dto: CreateUserDto): Promise<User> {
+  /** El documento solo llega desde el registro; el alta por administrador no lo pide. */
+  async create(dto: CreateUserDto, document?: IdentityDocument): Promise<User> {
     const email = this.normalizeEmail(dto.email);
     await this.ensureEmailAvailable(email);
 
@@ -24,6 +28,7 @@ export class UsersService {
         email,
         name: dto.name.trim(),
         role: dto.role ?? 'member',
+        document,
       }),
     );
   }
@@ -108,6 +113,7 @@ export class UsersService {
       return await write;
     } catch (error) {
       if (error instanceof DuplicateEmailError) throw new ConflictException(EMAIL_TAKEN);
+      if (error instanceof DuplicateDocumentError) throw documentTaken();
       throw error;
     }
   }
