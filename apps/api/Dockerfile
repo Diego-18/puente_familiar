@@ -1,10 +1,12 @@
 # --- Build ---
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json prisma.config.ts ./
+# `npm ci` genera el cliente de Prisma (postinstall): necesita el esquema.
+COPY prisma ./prisma
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+RUN npm run build && npm prune --omit=dev --ignore-scripts
 
 # --- Runtime ---
 FROM node:22-alpine AS runtime

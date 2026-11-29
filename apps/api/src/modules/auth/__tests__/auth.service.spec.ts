@@ -56,6 +56,13 @@ describe('AuthService', () => {
     );
   });
 
+  it('no deja una cuenta sin contraseña si falla su credencial (003 FR-003)', async () => {
+    jest.spyOn(credentials, 'save').mockRejectedValueOnce(new Error('sin conexión'));
+
+    await expect(service.register(account)).rejects.toThrow('sin conexión');
+    await expect(users.findByEmail(account.email)).resolves.toBeNull();
+  });
+
   it('abre una sesión que autentica al usuario (FR-004, FR-006)', async () => {
     const user = await service.register(account);
 

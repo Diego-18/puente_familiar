@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './common/config';
+import { DatabaseModule } from './common/database/database.module';
 import { ProblemDetailsFilter } from './common/filters';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { AuthGuard } from './modules/auth/auth.guard';
@@ -30,6 +31,7 @@ import { UsersModule } from './modules/users/users.module';
         ],
       }),
     }),
+    DatabaseModule,
     UsersModule,
     AuthModule,
     HealthModule,

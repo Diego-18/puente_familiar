@@ -87,7 +87,13 @@ export class AuthService {
     // El hash (lento) se calcula antes, para no separar el alta de su credencial.
     const passwordHash = await this.hasher.hash(password);
     const user = await this.users.create({ email, name, role });
-    await this.credentials.save({ userId: user.id, passwordHash });
+    try {
+      await this.credentials.save({ userId: user.id, passwordHash });
+    } catch (error) {
+      // Sin credencial la cuenta no podría iniciar sesión y ocuparía el correo.
+      await this.users.remove(user.id);
+      throw error;
+    }
     return user;
   }
 
